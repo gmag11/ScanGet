@@ -19,11 +19,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.assertj.core.api.Assertions.assertThat
@@ -64,25 +62,20 @@ class MainViewModelLibraryTest {
     private fun library() = libraryRepository!!
     private lateinit var scope: CoroutineScope
 
+    private val mainDispatcher = StandardTestDispatcher()
+
     @Before
     fun setUp() {
-        Dispatchers.setMain(StandardTestDispatcher())
+        Dispatchers.setMain(mainDispatcher)
     }
 
     @After
     fun tearDown() {
-        // Coroutines of the view model may still be finishing on IO threads: let them end while Main
-        // exists, or they fail when they try to resume on it and the failure lands on another test
-        Dispatchers.setMain(kotlinx.coroutines.test.UnconfinedTestDispatcher())
-        kotlinx.coroutines.runBlocking {
-            if (this@MainViewModelLibraryTest::viewModel.isInitialized) {
-                viewModel.viewModelScope.coroutineContext[kotlinx.coroutines.Job]?.cancelAndJoin()
-            }
-            if (this@MainViewModelLibraryTest::scope.isInitialized) {
-                scope.coroutineContext[kotlinx.coroutines.Job]?.cancelAndJoin()
-            }
-        }
-        Dispatchers.resetMain()
+        cancelAndResetMain(
+            mainDispatcher,
+            if (this::viewModel.isInitialized) viewModel.viewModelScope else null,
+            if (this::scope.isInitialized) scope else null,
+        )
     }
 
     private fun createViewModel(withLibrary: Boolean = true): MainViewModel {

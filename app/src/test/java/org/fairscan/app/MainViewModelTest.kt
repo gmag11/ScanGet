@@ -19,9 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.assertj.core.api.Assertions.assertThat
@@ -44,6 +42,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -59,22 +58,28 @@ class MainViewModelTest {
     // that moment, and how many renders were running.
     private class Render(val page: Int, val loading: Set<String>, val concurrent: Int)
 
-    private val renders = mutableListOf<Render>()
+    // Filled from the threads that render, while the test may be reading them
+    private val renders = CopyOnWriteArrayList<Render>()
     private val running = AtomicInteger()
     private var maxConcurrent = 0
-    private val errors = mutableListOf<Throwable>()
+    private val errors = CopyOnWriteArrayList<Throwable>()
     private var failOnPage: Int? = null
     private lateinit var viewModel: MainViewModel
+    private lateinit var scope: CoroutineScope
+    private val mainDispatcher = StandardTestDispatcher()
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(StandardTestDispatcher())
+        Dispatchers.setMain(mainDispatcher)
     }
 
     @After
     fun tearDown() {
-        if (this::viewModel.isInitialized) viewModel.viewModelScope.cancel()
-        Dispatchers.resetMain()
+        cancelAndResetMain(
+            mainDispatcher,
+            if (this::viewModel.isInitialized) viewModel.viewModelScope else null,
+            if (this::scope.isInitialized) scope else null,
+        )
     }
 
     private fun createViewModel(): MainViewModel {
@@ -100,7 +105,7 @@ class MainViewModelTest {
             }
         }
         // As in FairScanApp: a failing job must not cancel the scope of the repository.
-        val scope = CoroutineScope(SupervisorJob())
+        scope = CoroutineScope(SupervisorJob())
         val repository = ImageRepository(folder.newFolder("files"), transformations, scope, Logger { _, _, _ -> })
         viewModel = MainViewModel(repository, Logger { _, _, e -> if (e != null) errors += e })
         return viewModel

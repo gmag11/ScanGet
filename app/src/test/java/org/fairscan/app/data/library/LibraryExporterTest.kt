@@ -15,6 +15,7 @@
 package org.fairscan.app.data.library
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -193,11 +194,13 @@ class LibraryExporterTest {
         val scope = CoroutineScope(Dispatchers.Default)
         lateinit var job: Job
         val cancelled = runBlocking {
-            job = scope.launch {
+            // Started once "job" is set: the export could otherwise cancel it before it is known
+            job = scope.launch(start = CoroutineStart.LAZY) {
                 export(listOf("d1", "d2", "d3")) { done, _ ->
                     if (done == 1) job.cancel() // the user cancels after the first document
                 }
             }
+            job.start()
             job.join()
             job.isCancelled
         }

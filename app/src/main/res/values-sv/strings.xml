@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="about">Om</string>
     <string name="add_page">Lägg till sida</string>
@@ -16,6 +17,7 @@
     <string name="color_mode_color">Färg</string>
     <string name="color_mode_default">Standardfilter</string>
     <string name="color_mode_grayscale">Gråskala</string>
+    <string name="color_mode_original">Original</string>
     <string name="contact">Kontakt</string>
     <string name="copied_logs">Loggarna har kopierats till urklipp</string>
     <string name="copy_logs">Kopiera loggar</string>
@@ -90,9 +92,10 @@
     <string name="view_full_list">Visa hela listan</string>
     <string name="view_the_full_license">Visa hela licensen</string>
     <string name="yes">Ja</string>
+    <string name="file_saved_to">%1$s har sparats i %2$s</string>
     <plurals name="files_saved_to">
-        <item quantity="one">%2$s har sparats i %3$s</item>
-        <item quantity="other">%1$d filer har sparats i %3$s</item>
+        <item quantity="one">%1$d fil har sparats i %2$s</item>
+        <item quantity="other">%1$d filer har sparats i %2$s</item>
     </plurals>
     <plurals name="importing_photos">
         <item quantity="one">Importerar 1 foto</item>

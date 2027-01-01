@@ -80,9 +80,13 @@ class CameraViewModel(appContainer: AppContainer): ViewModel() {
         _liveAnalysisState.value = LiveAnalysisState()
     }
 
-    fun onCapturePressed(frozenImage: Bitmap) {
+    fun onCapturePressed(frozenImage: Bitmap): Boolean {
+        if (_captureState.value !is CaptureState.Idle) {
+            return false
+        }
         _captureState.value = CaptureState.Capturing(frozenImage)
         resetLiveAnalysis()
+        return true
     }
 
     private fun onCaptureProcessed(captured: CapturedPage?) {
@@ -140,11 +144,11 @@ class CameraViewModel(appContainer: AppContainer): ViewModel() {
         if (imageProxy != null) {
             viewModelScope.launch {
                 try {
-                    val source = imageProxy.toBitmap()
-                    val rotationDegrees = imageProxy.imageInfo.rotationDegrees
-                    val page =
+                    val page = imageProxy.use {
+                        val source = imageProxy.toBitmap()
+                        val rotationDegrees = imageProxy.imageInfo.rotationDegrees
                         processCapturedImage(source, rotationDegrees, opticalMeasures, Mode.CAPTURE)
-                    imageProxy.close()
+                    }
                     onCaptureProcessed(page)
                 } catch (e: RuntimeException) {
                     logger.e("Camera", "Failed to process captured image", e)

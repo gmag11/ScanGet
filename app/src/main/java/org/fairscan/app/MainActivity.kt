@@ -106,7 +106,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         initLibraries()
 
-        val appContainer = (application as FairScanApp).appContainer
+        val appContainer = AppContainerHolder.instance
+        appContainer.ensureScanningInitialized()
         val launchMode = resolveLaunchMode(intent)
 
         val sessionViewModel: SessionViewModel by viewModels {
@@ -451,7 +452,7 @@ class MainActivity : ComponentActivity() {
      */
     @Composable
     private fun LibraryFolderHandling(viewModel: LibraryFolderViewModel, uiState: LibraryFolderUiState) {
-        val logger = (application as FairScanApp).appContainer.logger
+        val logger = AppContainerHolder.instance.logger
         val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
             if (uri != null) {
                 try {
@@ -494,8 +495,8 @@ class MainActivity : ComponentActivity() {
 
     private fun resolveLaunchMode(intent: Intent?): LaunchMode {
         return when (intent?.action) {
-            "org.fairscan.app.action.SCAN_TO_PDF" -> LaunchMode.EXTERNAL_SCAN_TO_PDF
-            "android.intent.action.GET_CONTENT" -> LaunchMode.EXTERNAL_SCAN_TO_PDF
+            ACTION_SCAN_TO_PDF -> LaunchMode.EXTERNAL_SCAN_TO_PDF
+            Intent.ACTION_GET_CONTENT -> LaunchMode.EXTERNAL_SCAN_TO_PDF
             else -> LaunchMode.NORMAL
         }
     }
@@ -637,6 +638,7 @@ class MainActivity : ComponentActivity() {
             action = if (uris.size == 1) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE
             type = result.format.mimeType
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            putExtra(Intent.EXTRA_SUBJECT, result.subject)
 
             if (uris.size == 1) {
                 putExtra(Intent.EXTRA_STREAM, uris[0])
@@ -764,5 +766,11 @@ class MainActivity : ComponentActivity() {
             }
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    companion object {
+        // Lets other apps get a scanned PDF as activity result. Also declared as intent-filter
+        // in AndroidManifest.xml.
+        const val ACTION_SCAN_TO_PDF = "org.fairscan.app.action.SCAN_TO_PDF"
     }
 }

@@ -33,16 +33,26 @@ class PostProcessingTest {
         // it was before adjustments existed. A neutral render must still match them. They depend
         // on OpenCV's floating-point code paths: if they change after an OpenCV upgrade, compare
         // the images before updating the numbers.
-        private const val GOLDEN_COLOR = 22813363L
+        // Color without white balance, and black and white of a page detected as not colored: the
+        // two steps added since then (white balance, colored fills) are left out.
+        private const val GOLDEN_COLOR_UNBALANCED = 22813363L
         private const val GOLDEN_GRAYSCALE = 2778139882L
         private const val GOLDEN_BLACK_AND_WHITE = 3035612855L
         private const val GOLDEN_BLACK_AND_WHITE_UPSCALED = 2188896231L
+
+        // With those two steps
+        private const val GOLDEN_COLOR = 459168451L
+        private const val GOLDEN_BLACK_AND_WHITE_COLORED = 2112426706L
     }
 
     private val page = TestPages.colorPage()
 
-    private fun render(mode: ColorMode, adjustments: Adjustments = Adjustments.NEUTRAL, maxPixels: Long = 0L) =
-        enhanceCapturedImage(page, mode, maxPixels, adjustments)
+    private fun render(
+        mode: ColorMode,
+        adjustments: Adjustments = Adjustments.NEUTRAL,
+        maxPixels: Long = 0L,
+        autoColorMode: ColorMode = ColorMode.GRAYSCALE,
+    ) = enhanceCapturedImage(page, mode, autoColorMode, maxPixels, adjustments)
 
     private fun checksum(mode: ColorMode, adjustments: Adjustments = Adjustments.NEUTRAL) =
         TestPages.checksum(render(mode, adjustments))
@@ -55,7 +65,16 @@ class PostProcessingTest {
 
     @Test
     fun neutral_color_matches_previous_output() {
+        assertThat(TestPages.checksum(enhanceColorImage(page, enableWhiteBalance = false)))
+            .isEqualTo(GOLDEN_COLOR_UNBALANCED)
         assertThat(checksum(ColorMode.COLOR)).isEqualTo(GOLDEN_COLOR)
+    }
+
+    @Test
+    fun colored_page_fills_are_detected_in_black_and_white() {
+        val colored = render(ColorMode.BLACK_AND_WHITE, autoColorMode = ColorMode.COLOR)
+        assertThat(TestPages.checksum(colored)).isEqualTo(GOLDEN_BLACK_AND_WHITE_COLORED)
+        assertThat(blackPixels(colored)).isGreaterThan(blackPixels(render(ColorMode.BLACK_AND_WHITE)))
     }
 
     @Test

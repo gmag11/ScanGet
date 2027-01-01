@@ -76,7 +76,7 @@ fun lightenImage(bgr: Mat): Mat {
     val paper = paperLevel(gray)
     // On an almost blank page the darkest percentile is the paper itself: cap the black point so
     // the stretch cannot explode.
-    val low = minOf(percentileL(gray, 0.01), paper * LIGHTEN_MAX_BLACK_POINT)
+    val low = minOf(percentile(gray, 0.01), paper * LIGHTEN_MAX_BLACK_POINT)
     gray.release()
 
     val span = max(paper - low, 1.0)
@@ -98,7 +98,7 @@ fun lightenImage(bgr: Mat): Mat {
  * Lighten (white balance, white paper), then local contrast (CLAHE on L) and a mild saturation
  * boost. CLAHE alone leaves the paper a dull gray, hence the white point first.
  */
-fun enhanceColorImage(bgr: Mat): Mat {
+fun enhanceLocalContrast(bgr: Mat): Mat {
     val lightened = lightenImage(bgr)
 
     val lab = Mat()
@@ -168,7 +168,7 @@ private fun estimateIllumination(bgr: Mat): Mat {
     Imgproc.morphologyEx(gray, closed, Imgproc.MORPH_CLOSE, kernel)
     kernel.release()
 
-    val paper = percentileL(closed, ILLUMINATION_PAPER_PERCENTILE)
+    val paper = percentile(closed, ILLUMINATION_PAPER_PERCENTILE)
     val paperMask = Mat()
     Core.compare(closed, Scalar(paper * ILLUMINATION_INK_FRACTION), paperMask, Core.CMP_GE)
 
@@ -217,7 +217,7 @@ private fun estimateIllumination(bgr: Mat): Mat {
 internal fun whiteBalanceOnPaper(bgr: Mat): Mat {
     val gray = Mat()
     Imgproc.cvtColor(bgr, gray, Imgproc.COLOR_BGR2GRAY)
-    val median = percentileL(gray, 0.5)
+    val median = percentile(gray, 0.5)
     val paperMask = Mat()
     Core.compare(gray, Scalar(median), paperMask, Core.CMP_GE)
     gray.release()
@@ -254,5 +254,5 @@ private fun paperLevel(gray: Mat): Double {
         }
     }
     hist.release()
-    return if (mode >= 0) mode.toDouble() else percentileL(gray, 0.95)
+    return if (mode >= 0) mode.toDouble() else percentile(gray, 0.95)
 }

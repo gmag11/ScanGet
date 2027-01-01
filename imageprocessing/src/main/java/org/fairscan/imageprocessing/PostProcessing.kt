@@ -77,6 +77,7 @@ internal fun sauvolaK(threshold: Int): Double = SAUVOLA_K - SAUVOLA_K_SPAN * thr
 fun enhanceCapturedImage(
     img: Mat,
     colorMode: ColorMode,
+    autoColorMode: ColorMode,
     maxPixels: Long = 0L,
     adjustments: Adjustments = Adjustments.NEUTRAL,
 ): Mat {
@@ -84,11 +85,11 @@ fun enhanceCapturedImage(
     val adj = adjustments.forMode(colorMode)
     val filtered = when (colorMode) {
         ColorMode.ORIGINAL -> img.clone()
-        ColorMode.COLOR -> multiScaleRetinexOnL(img, strengthAround(COLOR_RETINEX_ALPHA, adj.shadowRemoval))
+        ColorMode.COLOR -> enhanceColorImage(img, alpha = strengthAround(COLOR_RETINEX_ALPHA, adj.shadowRemoval))
         ColorMode.GRAYSCALE -> enhanceGrayscaleImage(img)
-        ColorMode.BLACK_AND_WHITE -> binarizeDocument(img, maxPixels, sauvolaK(adj.threshold))
+        ColorMode.BLACK_AND_WHITE -> binarizeDocument(img, autoColorMode, maxPixels, sauvolaK(adj.threshold))
         ColorMode.LIGHTEN -> lightenImage(img)
-        ColorMode.ENHANCE -> enhanceColorImage(img)
+        ColorMode.ENHANCE -> enhanceLocalContrast(img)
         ColorMode.NO_SHADOWS -> removeShadows(img, strengthAround(NO_SHADOWS_STRENGTH, adj.shadowRemoval))
         ColorMode.NEGATIVE -> negativeImage(img)
     }
@@ -108,11 +109,22 @@ fun enhanceCapturedImage(
     return current
 }
 
-fun multiScaleRetinexOnL(bgr: Mat, alpha: Double = COLOR_RETINEX_ALPHA): Mat {
+// [alpha] is the share of the Retinex result (shadow removal) blended with the original lightness.
+fun enhanceColorImage(
+    bgr: Mat,
+    enableWhiteBalance: Boolean = true,
+    alpha: Double = COLOR_RETINEX_ALPHA,
+): Mat {
+    val input =
+        if (enableWhiteBalance)
+            analyzeWhiteBalance(bgr).gains.applyTo(bgr)
+        else
+            bgr.clone()
 
     // --- 1. BGR -> Lab ---
     val lab = Mat()
-    Imgproc.cvtColor(bgr, lab, Imgproc.COLOR_BGR2Lab)
+    Imgproc.cvtColor(input, lab, Imgproc.COLOR_BGR2Lab)
+    input.release()
 
     val labChannels = ArrayList<Mat>(3)
     Core.split(lab, labChannels)
@@ -205,9 +217,9 @@ fun multiScaleRetinexOnL(bgr: Mat, alpha: Double = COLOR_RETINEX_ALPHA): Mat {
     )
 
     // --- 7. Restore contrast ---
-    val pLowOrig = percentileL(lOriginalFloat, 0.001)
-    val pLow = percentileL(correctedL, 0.001)
-    val pHigh = percentileL(correctedL, 0.995)
+    val pLowOrig = percentile(lOriginalFloat, 0.001)
+    val pLow = percentile(correctedL, 0.001)
+    val pHigh = percentile(correctedL, 0.995)
 
     val targetLow = min(pLow, pLowOrig)
     val targetHigh = 245.0
@@ -229,45 +241,22 @@ fun multiScaleRetinexOnL(bgr: Mat, alpha: Double = COLOR_RETINEX_ALPHA): Mat {
     Imgproc.cvtColor(lab, result, Imgproc.COLOR_Lab2BGR)
 
     // --- Cleanup ---
-    lab.release()
-    lFloat.release()
-    lSmall.release()
-    logLSmall.release()
-    blurLog.release()
-    diff.release()
-    retinexSmall.release()
-    retinexNormSmall.release()
-    retinexNorm.release()
-    lOriginalFloat.release()
-    correctedL.release()
-    labChannels.forEach { it.release() }
+    releaseAll(
+        lab,
+        lFloat,
+        lSmall,
+        logLSmall,
+        blurLog,
+        diff,
+        retinexSmall,
+        retinexNormSmall,
+        retinexNorm,
+        lOriginalFloat,
+        correctedL
+    )
+    releaseAll(labChannels)
 
     return result
-}
-
-// Expects values in [0..255]
-fun percentileL(l: Mat, p: Double): Double {
-    val hist = Mat()
-    Imgproc.calcHist(
-        listOf(l),
-        MatOfInt(0),
-        Mat(),
-        hist,
-        MatOfInt(256),
-        MatOfFloat(0f, 256f)
-    )
-
-    val total = l.total()
-    var sum = 0.0
-    for (i in 0 until 256) {
-        sum += hist.get(i, 0)[0]
-        if (sum / total >= p) {
-            hist.release()
-            return i.toDouble()
-        }
-    }
-    hist.release()
-    return 255.0
 }
 
 // Estimate 2 percentiles in `src` on a subsample rather than the full image.
@@ -280,9 +269,7 @@ private fun percentiles(src: Mat, low: Double, high: Double): Pair<Double, Doubl
     val n = sorted.cols()
     val pLow = sorted.get(0, (n * low).toInt().coerceIn(0, n - 1))[0]
     val pHigh = sorted.get(0, (n * high).toInt().coerceIn(0, n - 1))[0]
-    flat.release()
-    sorted.release()
-    sample.release()
+    releaseAll(flat, sorted, sample)
     return pLow to pHigh
 }
 
@@ -296,7 +283,7 @@ fun enhanceGrayscaleImage(img: Mat): Mat {
 
 // Steps 1 to 5 of enhanceGrayscaleImage, without the conversion back to BGR.
 // Binarization reuses it for the same illumination flattening.
-private fun flattenedGrayscale(img: Mat): Mat {
+internal fun flattenedGrayscale(img: Mat): Mat {
 
     // -- 1. Convert to grayscale --------
     val gray = Mat()
@@ -402,10 +389,7 @@ private fun flattenedGrayscale(img: Mat): Mat {
     Imgproc.bilateralFilter(stretched8u, denoised, 9, 20.0, 10.0)
 
     // -- Cleanup -----------
-    gray.release(); imgFloat.release(); logImg.release()
-    blur.release(); logBlur.release(); diff.release()
-    retinex.release(); result8u.release()
-    stretched8u.release()
+    releaseAll(gray, imgFloat, logImg, blur, logBlur, diff, retinex, result8u, stretched8u)
 
     return denoised
 }
@@ -415,7 +399,12 @@ private const val SAUVOLA_R = 128.0
 // Returns a single channel containing only 0 and 255. Black and white pages are stored as
 // PNG, where two more copies of that channel would only take space. The export path packs
 // it into one bit per pixel.
-fun binarizeDocument(img: Mat, upscaleTo: Long = 0L, sauvolaK: Double = SAUVOLA_K): Mat {
+fun binarizeDocument(
+    img: Mat,
+    autoColorMode: ColorMode,
+    upscaleTo: Long = 0L,
+    sauvolaK: Double = SAUVOLA_K,
+): Mat {
     // Flatten the illumination at the captured resolution. Interpolated pixels carry no extra
     // information for that step, only for where the threshold puts an edge.
     val flattened = flattenedGrayscale(img)
@@ -430,6 +419,14 @@ fun binarizeDocument(img: Mat, upscaleTo: Long = 0L, sauvolaK: Double = SAUVOLA_
     val binary = sauvolaThreshold(src, window, sauvolaK)
     val fill = flatFill(src, window)
     src.release()
+
+    // The flattening lightens a fill of medium size towards paper, since it cannot tell it
+    // from a shadow. The color of the capture still can, so fills are also looked for there.
+    if (autoColorMode == ColorMode.COLOR) {
+        val captured = capturedFill(img, binary.size())
+        Core.bitwise_or(fill, captured, fill)
+        captured.release()
+    }
 
     // A local threshold has no reference point inside a large flat fill: further than half a
     // window from paper the mean is the fill itself, and the fill comes out white.
@@ -473,7 +470,7 @@ private fun sauvolaThreshold(src: Mat, window: Int, k: Double): Mat {
     Core.add(deviation, Scalar(1.0 - k), deviation)
     val threshold = Mat()
     Core.multiply(mean, deviation, threshold)
-    mean.release(); deviation.release()
+    releaseAll(mean, deviation)
 
     val binary = Mat()
     Core.compare(src, threshold, binary, Core.CMP_GT)
@@ -497,7 +494,14 @@ private const val FILL_LEVEL = 155.0
 private fun flatFill(src: Mat, window: Int): Mat {
     val dark = Mat()
     Core.compare(src, Scalar(FILL_LEVEL), dark, Core.CMP_LT)
+    val fill = growFill(src, dark, window)
+    dark.release()
+    return fill
+}
 
+// The smooth part of `dark` seeds the fill, the seed grows over the area one local window
+// covers, and the result is clipped back to `dark`.
+private fun growFill(src: Mat, dark: Mat, window: Int): Mat {
     val deviation = localDeviation(src, FILL_WINDOW)
     val seeds = Mat()
     Core.compare(deviation, Scalar(FILL_DEVIATION), seeds, Core.CMP_LT)
@@ -510,11 +514,85 @@ private fun flatFill(src: Mat, window: Int): Mat {
     val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(reach, reach))
     val fill = Mat()
     Imgproc.dilate(seeds, fill, kernel)
-    seeds.release(); kernel.release()
+    releaseAll(seeds, kernel)
 
     Core.bitwise_and(fill, dark, fill)
-    dark.release()
     return fill
+}
+
+// A fill is darker than this share of the paper around it, and has a color of its own: a
+// shadow keeps the hue of the paper. Color distance in Lab a/b units.
+private const val FILL_RATIO = 0.6
+private const val FILL_COLOR_DISTANCE = 12.0
+
+// Fills from the capture itself: the paper level is the local maximum over a quarter of the
+// page, and everything well below it in a color other than the paper's is a fill. Gray fills
+// are left to flatFill, since a shadow looks the same. The mask is built at a reduced size,
+// it only has to cover areas.
+private fun capturedFill(img: Mat, size: Size): Mat {
+    if (img.channels() < 3) return Mat.zeros(size, CvType.CV_8U)
+    val bgr = Mat()
+    if (img.channels() == 4) Imgproc.cvtColor(img, bgr, Imgproc.COLOR_BGRA2BGR) else img.copyTo(bgr)
+    val small = resizeForMaxPixels(bgr, 2_000_000.0)
+    bgr.release()
+    val maxDim = max(small.cols(), small.rows())
+
+    val gray = Mat()
+    Imgproc.cvtColor(small, gray, Imgproc.COLOR_BGR2GRAY)
+    val paperWindow = ((maxDim / 4) or 1).toDouble()
+    val paper = Mat()
+    Imgproc.dilate(gray, paper, Imgproc.getStructuringElement(
+        Imgproc.MORPH_RECT, Size(paperWindow, paperWindow)))
+    val paperLevel = Mat()
+    Imgproc.blur(paper, paperLevel, Size(paperWindow, paperWindow))
+    paper.release()
+    paperLevel.convertTo(paperLevel, CvType.CV_32F)
+    val src = Mat()
+    gray.convertTo(src, CvType.CV_32F)
+    gray.release()
+
+    // The paper's own color, from the bright pixels
+    val lab = Mat()
+    Imgproc.cvtColor(small, lab, Imgproc.COLOR_BGR2Lab)
+    small.release()
+    val channels = ArrayList<Mat>(3)
+    Core.split(lab, channels)
+    lab.release()
+    channels[0].release()
+    val a = Mat(); channels[1].convertTo(a, CvType.CV_32F); channels[1].release()
+    val b = Mat(); channels[2].convertTo(b, CvType.CV_32F); channels[2].release()
+    val bright = Mat()
+    val paperBright = Mat()
+    Core.multiply(paperLevel, Scalar(0.8), paperBright)
+    Core.compare(src, paperBright, bright, Core.CMP_GT)
+    paperBright.release()
+    val paperA = Core.mean(a, bright).`val`[0]
+    val paperB = Core.mean(b, bright).`val`[0]
+    bright.release()
+    Core.subtract(a, Scalar(paperA), a)
+    Core.subtract(b, Scalar(paperB), b)
+    Core.multiply(a, a, a)
+    Core.multiply(b, b, b)
+    Core.add(a, b, a)
+    b.release()
+    val colored = Mat()
+    Core.compare(a, Scalar(FILL_COLOR_DISTANCE * FILL_COLOR_DISTANCE), colored, Core.CMP_GT)
+    a.release()
+
+    Core.multiply(paperLevel, Scalar(FILL_RATIO), paperLevel)
+    val dark = Mat()
+    Core.compare(src, paperLevel, dark, Core.CMP_LT)
+    paperLevel.release()
+    Core.bitwise_and(dark, colored, dark)
+    colored.release()
+
+    val fill = growFill(src, dark, sauvolaWindow(maxDim))
+    src.release(); dark.release()
+
+    val full = Mat()
+    Imgproc.resize(fill, full, size, 0.0, 0.0, Imgproc.INTER_NEAREST)
+    fill.release()
+    return full
 }
 
 // Standard deviation of src over a square window, as CV_32F.
@@ -609,11 +687,11 @@ private fun removeSpecks(binary: Mat, minArea: Int, ink: Boolean, within: Mat? =
             Core.compare(labelBox, Scalar(label.toDouble()), speck, Core.CMP_EQ)
             val target = binary.submat(box)
             target.setTo(replacement, speck)
-            labelBox.release(); speck.release(); target.release()
+            releaseAll(labelBox, speck, target)
         }
     }
 
-    labels.release(); stats.release(); centroids.release()
+    releaseAll(labels, stats, centroids)
 }
 
 private fun isSet(mask: Mat, x: Double, y: Double): Boolean {

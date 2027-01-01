@@ -16,6 +16,7 @@
     <string name="color_mode_color">Cor</string>
     <string name="color_mode_default">Filtro padrão</string>
     <string name="color_mode_grayscale">Escala de cinza</string>
+    <string name="color_mode_original">Original</string>
     <string name="contact">Contato</string>
     <string name="copied_logs">Registros copiados para a área de transferência</string>
     <string name="copy_logs">Copiar registros</string>
@@ -90,9 +91,10 @@
     <string name="view_full_list">Ver lista completa</string>
     <string name="view_the_full_license">Ver licença completa</string>
     <string name="yes">Sim</string>
+    <string name="file_saved_to">%1$s salvo em %2$s</string>
     <plurals name="files_saved_to" tools:ignore="MissingQuantity">
-        <item quantity="one">%2$s salvo em %3$s</item>
-        <item quantity="other">%1$d arquivos salvos em %3$s</item>
+        <item quantity="one">%1$d salvo em %2$s</item>
+        <item quantity="other">%1$d arquivos salvos em %2$s</item>
     </plurals>
     <plurals name="importing_photos" tools:ignore="MissingQuantity">
         <item quantity="one">Importando %d foto</item>

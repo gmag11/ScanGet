@@ -14,6 +14,7 @@
     <string name="color_mode_color">彩色</string>
     <string name="color_mode_default">預設濾鏡</string>
     <string name="color_mode_grayscale">灰階</string>
+    <string name="color_mode_original">原始</string>
     <string name="contact">聯絡</string>
     <string name="copied_logs">記錄檔複製咗落剪貼簿</string>
     <string name="copy_logs">複製記錄檔</string>
@@ -86,8 +87,9 @@
     <string name="view_full_list">睇過完整清單</string>
     <string name="view_the_full_license">睇過完整授權協議</string>
     <string name="yes">係</string>
+    <string name="file_saved_to">%1$s 已儲存到 %2$s</string>
     <plurals name="files_saved_to">
-        <item quantity="other">%1$d 個檔案已儲存至 %3$s</item>
+        <item quantity="other">%1$d 個檔案已儲存至 %2$s</item>
     </plurals>
     <plurals name="importing_photos">
         <item quantity="other">匯入緊 %d 幅相</item>
@@ -97,7 +99,6 @@
     </plurals>
     <string name="about">關於</string>
     <string name="add_page">加多一版</string>
-    <string name="app_tagline">一個簡單成事、尊重待人，幫您掃描文件嘅應用程式。</string>
     <string name="black_and_white_jpeg_hint">黑白頁紙匯出成 PDF 會掗少啲位同埋清晰啲。</string>
     <string name="reset_to_default">用返預設值</string>
 </resources>

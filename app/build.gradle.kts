@@ -62,8 +62,8 @@ android {
         // https://ai.google.dev/edge/litert/android/index
         minSdk = 26
         targetSdk = 37
-        versionCode = 96 // increment by 3 because of ABI-specific APKs
-        versionName = "2.3.0"
+        versionCode = 102 // increment by 3 because of ABI-specific APKs
+        versionName = "2.5.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -182,6 +182,10 @@ androidComponents {
                 ?.identifier
             output.outputFileName = "ScanGet-${output.versionName.get()}-${abi}.apk"
         }
+        // APK: compress native libs to reduce download size, at the cost of a larger installed size
+        variant.packaging.jniLibs.useLegacyPackaging.set(true)
+        // AAB: keep native libs uncompressed in APKs generated from the bundle.
+        variant.packaging.jniLibs.useLegacyPackagingFromBundle.set(false)
     }
 }
 

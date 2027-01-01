@@ -351,10 +351,10 @@ class ExportViewModel(container: AppContainer, val imageRepository: ImageReposit
     private fun renamedResult(result: ExportResult, filename: String): ExportResult =
         when (result) {
             is ExportResult.Pdf -> {
-                val fileName = FileManager.addPdfExtensionIfMissing(filename)
-                val newFile = File(result.file.parentFile, fileName)
+                val fileNameWithExtension = FileManager.addPdfExtensionIfMissing(filename)
+                val newFile = File(result.file.parentFile, fileNameWithExtension)
                 renameFile(result.file, newFile)
-                ExportResult.Pdf(newFile, result.sizeInBytes, result.pageCount)
+                ExportResult.Pdf(newFile, result.sizeInBytes, result.pageCount, filename)
             }
             // Separate files are named when generated and never go through renaming
             is ExportResult.Pdfs -> result
@@ -367,7 +367,7 @@ class ExportViewModel(container: AppContainer, val imageRepository: ImageReposit
                     renameFile(file, newFile)
                     newFile
                 }
-                result.copy(jpegFiles = renamedFiles)
+                result.copy(jpegFiles = renamedFiles, subject = base)
             }
         }
 
@@ -518,8 +518,8 @@ class ExportViewModel(container: AppContainer, val imageRepository: ImageReposit
                 }
             }
             val size = files.sumOf { it.length() }
-            if (exportFormat == ExportFormat.JPEG) ExportResult.Jpeg(files, size)
-            else ExportResult.Pdfs(files, size)
+            if (exportFormat == ExportFormat.JPEG) ExportResult.Jpeg(files, size, subject = base)
+            else ExportResult.Pdfs(files, size, subject = base)
         }
 
     fun onSaveClicked() {
@@ -686,6 +686,7 @@ data class ExportPreparationKey(
 )
 
 sealed class ExportResult {
+    abstract val subject: String
     abstract val files: List<File>
     abstract val sizeInBytes: Long
     abstract val pageCount: Int
@@ -695,6 +696,7 @@ sealed class ExportResult {
         val file: File,
         override val sizeInBytes: Long,
         override val pageCount: Int,
+        override val subject: String = "",
     ) : ExportResult() {
         override val files get() = listOf(file)
         override val format: ExportFormat = PDF
@@ -704,6 +706,7 @@ sealed class ExportResult {
     data class Pdfs(
         override val files: List<File>,
         override val sizeInBytes: Long,
+        override val subject: String = "",
     ) : ExportResult() {
         override val pageCount get() = files.size
         override val format: ExportFormat = PDF
@@ -712,6 +715,7 @@ sealed class ExportResult {
     data class Jpeg(
         val jpegFiles: List<File>,
         override val sizeInBytes: Long,
+        override val subject: String = "",
     ) : ExportResult() {
         override val files get() = jpegFiles
         override val pageCount get() = jpegFiles.size

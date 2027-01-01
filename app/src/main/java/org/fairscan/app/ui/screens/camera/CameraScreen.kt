@@ -16,6 +16,7 @@ package org.fairscan.app.ui.screens.camera
 
 import android.content.res.Configuration
 import android.util.Log
+import androidx.camera.core.CameraState
 import androidx.camera.core.ImageProxy
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.core.animateFloat
@@ -94,6 +95,8 @@ import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Observer
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CompletableDeferred
@@ -138,7 +141,6 @@ fun CameraScreen(
     val thumbnailCoords = remember { mutableStateOf(Offset.Zero) }
     var isDebugMode by remember { mutableStateOf(false) }
     val isTorchEnabled by cameraViewModel.isTorchEnabled.collectAsStateWithLifecycle()
-    var torchReapplied by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { cameraViewModel.onCaptureScreenEntered() }
 
@@ -146,12 +148,23 @@ fun CameraScreen(
     DisposableEffect(Unit) {
         onDispose {
             captureController.shutdown()
-            torchReapplied = false
         }
     }
-    LaunchedEffect(captureController.cameraControl, isTorchEnabled) {
-        captureController.cameraControl?.enableTorch(isTorchEnabled)
+    val camera = captureController.camera
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(camera, lifecycleOwner, isTorchEnabled) {
+        // CameraX resets the torch on stop; restore it each time the camera opens.
+        val observer = Observer<CameraState> { state ->
+            if (state.type == CameraState.Type.OPEN) {
+                camera?.cameraControl?.enableTorch(isTorchEnabled)
+            }
+        }
+        camera?.cameraInfo?.cameraState?.observe(lifecycleOwner, observer)
+        onDispose {
+            camera?.cameraInfo?.cameraState?.removeObserver(observer)
+        }
     }
+    val torchState = TorchState(camera?.cameraInfo?.hasFlashUnit() == true, isTorchEnabled)
 
     val captureState by cameraViewModel.captureState.collectAsStateWithLifecycle()
     if (captureState is CaptureState.CapturePreview) {
@@ -191,12 +204,13 @@ fun CameraScreen(
     val onCapture = {
         previewView?.bitmap?.let {
             Log.i("FairScan", "Pressed <Capture>")
-            cameraViewModel.onCapturePressed(it)
-            captureController.takePicture(
-                onImageCaptured = { imageProxy, opticalMeasures ->
-                    cameraViewModel.onImageCaptured(imageProxy, opticalMeasures)
-                }
-            )
+            if (cameraViewModel.onCapturePressed(it)) {
+                captureController.takePicture(
+                    onImageCaptured = { imageProxy, opticalMeasures ->
+                        cameraViewModel.onImageCaptured(imageProxy, opticalMeasures)
+                    }
+                )
+            }
         }?: Unit
     }
     LaunchedEffect(Unit) {
@@ -209,14 +223,7 @@ fun CameraScreen(
     CameraScreenScaffold(
         cameraPreview = {
             CameraPreview(
-                onImageAnalyzed = {
-                    onImageAnalyzed(it)
-                    // Re-apply torch once the camera session is actually active (first analysis)
-                    if (!torchReapplied) {
-                        captureController.cameraControl?.enableTorch(isTorchEnabled)
-                        torchReapplied = true
-                    }
-                },
+                onImageAnalyzed = onImageAnalyzed,
                 captureController = captureController,
                 onPreviewViewReady = { view ->
                     previewView = view
@@ -243,7 +250,7 @@ fun CameraScreen(
             showDetectionError,
             isLandscape = isLandscape,
             isDebugMode,
-            isTorchEnabled),
+            torchState),
         onCapture = onCapture,
         onFinalizePressed = onFinalizePressed,
         onDebugModeSwitched = { isDebugMode = !isDebugMode },
@@ -400,18 +407,21 @@ private fun CameraPreviewBox(
                 .align(Alignment.BottomCenter)
                 .padding(16.dp)
         )
-        IconButton(
-            onClick = onTorchSwitched,
-            modifier = Modifier.align(Alignment.BottomStart)
-        ) {
-            val torchEnabled = cameraUiState.isTorchEnabled
-            Icon(
-                imageVector = Icons.Default.Highlight,
-                contentDescription =
-                    stringResource(
-                        if (torchEnabled) R.string.turn_off_torch else R.string.turn_on_torch),
-                tint = if (torchEnabled) Color.White else Color.White.copy(alpha = 0.5f)
-            )
+        if (cameraUiState.torchState.isAvailable) {
+            IconButton(
+                onClick = onTorchSwitched,
+                modifier = Modifier.align(Alignment.BottomStart)
+            ) {
+                val torchEnabled = cameraUiState.torchState.isEnabled
+                Icon(
+                    imageVector = Icons.Default.Highlight,
+                    contentDescription =
+                        stringResource(
+                            if (torchEnabled) R.string.turn_off_torch else R.string.turn_on_torch
+                        ),
+                    tint = if (torchEnabled) Color.White else Color.White.copy(alpha = 0.5f)
+                )
+            }
         }
     }
 }
@@ -718,7 +728,7 @@ private fun ScreenPreview(
                     showPageNumbers = false,
                 ),
             cameraUiState = CameraUiState(pageCount = 4, LiveAnalysisState(), captureState,
-                importState, false, rotationDegrees > 0, false, false),
+                importState, false, rotationDegrees > 0, false, TorchState(true, false)),
             onCapture = {},
             onFinalizePressed = {},
             onDebugModeSwitched = {},

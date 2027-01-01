@@ -123,7 +123,7 @@ object FilterEvaluator {
             val input = if (mode.isBitonal) bitonalPage else page
             val maxPixels = if (mode.isBitonal) BITONAL_MAX_PIXELS else MAX_PIXELS
             for (variant in variants(mode, neutralOnly)) {
-                val out = enhanceCapturedImage(input, mode, maxPixels, variant.adjustments)
+                val out = enhanceCapturedImage(input, mode, ColorMode.COLOR, maxPixels, variant.adjustments)
                 val extension = if (mode.isBitonal) "png" else "jpg"
                 val fileName = "$name-${mode.name.lowercase()}-${slug(variant.label)}.$extension"
                 val file = File(outputDir, fileName)
@@ -153,7 +153,7 @@ object FilterEvaluator {
     // The perspective-corrected crop with no enhancement, or the whole photo when there is no quad.
     private fun extractPage(source: Mat, quad: org.fairscan.imageprocessing.Quad?, maxPixels: Long): Mat =
         if (quad != null) {
-            extractDocument(source, quad, 0, ColorMode.ORIGINAL, maxPixels)
+            extractDocument(source, quad, 0, maxPixels, { it.clone() })
         } else {
             org.fairscan.imageprocessing.resizeForMaxPixels(source, maxPixels.toDouble())
         }

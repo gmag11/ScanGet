@@ -91,8 +91,8 @@ class DetailAdjustmentTest {
     fun detail_control_is_applied_by_the_filters_that_expose_it() {
         val page = TestPages.colorPage()
         for (mode in listOf(ColorMode.ORIGINAL, ColorMode.COLOR, ColorMode.GRAYSCALE, ColorMode.NEGATIVE)) {
-            val plain = enhanceCapturedImage(page, mode)
-            val sharp = enhanceCapturedImage(page, mode, 0L, Adjustments(detail = 70))
+            val plain = enhanceCapturedImage(page, mode, ColorMode.COLOR)
+            val sharp = enhanceCapturedImage(page, mode, ColorMode.COLOR, 0L, Adjustments(detail = 70))
             assertThat(TestPages.checksum(sharp)).describedAs(mode.name).isNotEqualTo(TestPages.checksum(plain))
         }
     }
@@ -100,8 +100,8 @@ class DetailAdjustmentTest {
     @Test
     fun black_and_white_ignores_detail() {
         val page = TestPages.colorPage()
-        val plain = enhanceCapturedImage(page, ColorMode.BLACK_AND_WHITE)
-        val sharp = enhanceCapturedImage(page, ColorMode.BLACK_AND_WHITE, 0L, Adjustments(detail = 70))
+        val plain = enhanceCapturedImage(page, ColorMode.BLACK_AND_WHITE, ColorMode.COLOR)
+        val sharp = enhanceCapturedImage(page, ColorMode.BLACK_AND_WHITE, ColorMode.COLOR, 0L, Adjustments(detail = 70))
         assertThat(TestPages.checksum(sharp)).isEqualTo(TestPages.checksum(plain))
     }
 }

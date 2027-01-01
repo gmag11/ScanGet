@@ -88,8 +88,7 @@ fun findQuadFromOrientationWithAdaptiveThreshold(
         bin.release()
     }
 
-    probmapSmooth.release()
-    probmapU8.release()
+    releaseAll(probmapSmooth, probmapU8)
     return bestQuad
 }
 
@@ -164,9 +163,24 @@ fun extractDocument(
     quad: Quad,
     rotationDegrees: Int,
     colorMode: ColorMode,
+    autoColorMode: ColorMode,
     maxPixels: Long,
     opticalMeasures: OpticalMeasures? = null,
     adjustments: Adjustments = Adjustments.NEUTRAL,
+): Mat {
+    val enhancement = { mat: Mat ->
+        enhanceCapturedImage(mat, colorMode, autoColorMode, maxPixels, adjustments)
+    }
+    return extractDocument(inputMat, quad, rotationDegrees, maxPixels, enhancement, opticalMeasures)
+}
+
+fun extractDocument(
+    inputMat: Mat,
+    quad: Quad,
+    rotationDegrees: Int,
+    maxPixels: Long,
+    enhancement: (Mat) -> Mat,
+    opticalMeasures: OpticalMeasures? = null,
 ): Mat {
     val estimatedDimensions = estimateRealDimensions(
         quad,
@@ -194,12 +208,10 @@ fun extractDocument(
     Imgproc.warpPerspective(inputMat, warped, transform, outputSize)
 
     val resized = resizeForMaxPixels(warped, maxPixels.toDouble())
-    val enhanced = enhanceCapturedImage(resized, colorMode, maxPixels, adjustments)
+    val enhanced = enhancement(resized)
     val rotated = rotate(enhanced, rotationDegrees)
 
-    warped.release()
-    resized.release()
-    enhanced.release()
+    releaseAll(warped, resized, enhanced)
 
     return rotated
 }

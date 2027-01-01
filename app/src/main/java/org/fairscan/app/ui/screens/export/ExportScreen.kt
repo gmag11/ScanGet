@@ -69,9 +69,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -562,6 +560,12 @@ private fun SaveInfoBar(
     val items = savedBundle.items
     val nbFiles = items.size
     val firstFileName = items[0].fileName
+    val message =
+        if (nbFiles == 1)
+            stringResource(R.string.file_saved_to, firstFileName, dirName)
+        else
+            LocalResources.current.getQuantityString(
+                R.plurals.files_saved_to, nbFiles, nbFiles, dirName)
 
     Surface(
         shape = RoundedCornerShape(10.dp),
@@ -582,11 +586,7 @@ private fun SaveInfoBar(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = LocalResources.current.getQuantityString(
-                        R.plurals.files_saved_to,
-                        nbFiles,
-                        nbFiles, firstFileName, dirName
-                    ),
+                    text = message,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )

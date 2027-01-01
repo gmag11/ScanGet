@@ -58,7 +58,7 @@ class PreviewRenderer(
                 warped ?: warpSource().also { warped = it }
             }
             try {
-                val filtered = enhanceCapturedImage(base, colorMode, PREVIEW_MAX_PIXELS, adjustments)
+                val filtered = enhanceCapturedImage(base, colorMode, metadata.autoColorMode, PREVIEW_MAX_PIXELS, adjustments)
                 val rotated = rotate(filtered, manualRotation.degrees)
                 try {
                     toBitmap(rotated)
@@ -87,8 +87,8 @@ class PreviewRenderer(
         val sourceMat = source.toMat()
         try {
             val quad = metadata.normalizedQuad.scaledTo(1, 1, sourceMat.width(), sourceMat.height())
-            return extractDocument(sourceMat, quad, metadata.baseRotation.degrees, ColorMode.ORIGINAL,
-                PREVIEW_MAX_PIXELS, metadata.opticalMeasures)
+            return extractDocument(sourceMat, quad, metadata.baseRotation.degrees,
+                PREVIEW_MAX_PIXELS, { it.clone() }, metadata.opticalMeasures)
         } finally {
             sourceMat.release()
         }

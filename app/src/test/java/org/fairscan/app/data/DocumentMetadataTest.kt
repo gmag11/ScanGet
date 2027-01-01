@@ -93,6 +93,14 @@ class DocumentMetadataTest {
     }
 
     @Test
+    fun version_2_with_the_export_state_of_fairscan_can_be_read() {
+        val text = json.encodeToString(
+            DocumentMetadataV2(pages = listOf(PageV2("1")), lastExportFingerprint = "abc"))
+
+        assertThat(parseDocumentMetadata(text) { legacy }.pages).containsExactly(PageV2("1"))
+    }
+
+    @Test
     fun a_file_without_version_is_version_1() {
         val loaded = parseDocumentMetadata("""{"pages":[{"file":"5.jpg"}]}""") { legacy }
 

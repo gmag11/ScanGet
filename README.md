@@ -32,6 +32,18 @@ And **respectful**: open source, minimal permissions, no tracking, no ads.
 
 ---
 
+## APK signature verification
+
+APKs downloaded from [GitHub releases](https://github.com/pynicolas/FairScan/releases) are signed with the following certificate:
+
+**SHA-256 certificate fingerprint:**
+
+`82:07:10:96:13:28:E1:83:4B:CB:81:58:09:2E:6B:6C:5B:51:9F:CD:3B:DB:2E:53:19:EB:DA:F0:8F:9E:A1:E8`
+
+This fingerprint can be used to verify the authenticity of downloaded APKs.
+
+---
+
 ## Contributing
 
 Contributions are welcome, but please read the guidelines first: [CONTRIBUTING.md](CONTRIBUTING.md)
@@ -88,14 +100,9 @@ FairScan works on any device that:
 
 ---
 
-## Experimental: Scan to PDF via intent
+## Scan to PDF via intent
 
 FairScan can be invoked by other Android applications to perform a document scan and return a generated PDF.
-
-This feature is **experimental** and intended for developers who want to rely on FairScan as a
-simple, privacy-respecting scanning tool.
-The intent contract and behavior may change between versions, and backward compatibility
-is not guaranteed at this stage.
 
 Intent action: `org.fairscan.app.action.SCAN_TO_PDF`
 

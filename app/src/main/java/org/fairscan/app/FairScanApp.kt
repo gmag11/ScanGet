@@ -46,12 +46,21 @@ import org.fairscan.app.ui.screens.settings.SettingsViewModel
 import java.io.File
 
 class FairScanApp : Application() {
-    lateinit var appContainer: AppContainer
-
     override fun onCreate() {
         super.onCreate()
-        appContainer = AppContainer(this)
-        appContainer.cleanOrphanSessions()
+        AppContainerHolder.init(this)
+    }
+}
+
+// Not a property of FairScanApp, so that code using the AppContainer doesn't depend on which
+// Application class the process runs.
+object AppContainerHolder {
+    lateinit var instance: AppContainer
+        private set
+
+    fun init(context: Context) {
+        instance = AppContainer(context.applicationContext)
+        instance.cleanOrphanSessions()
     }
 }
 
@@ -108,9 +117,19 @@ class AppContainer(context: Context) {
     )
 
     init {
+        scope.launch { libraryLocations.load() }
+    }
+
+    private var scanningInitialized = false
+
+    // Not done at construction: the process also starts for other reasons than scanning, e.g. when
+    // another app reads an exported PDF through the FileProvider. Loading the LiteRT segmentation
+    // model and the OCR data would be wasted work then.
+    fun ensureScanningInitialized() {
+        if (scanningInitialized) return
+        scanningInitialized = true
         scope.launch { imageSegmentationService.initialize() }
         scope.launch { ocrService.initialize() }
-        scope.launch { libraryLocations.load() }
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -125,19 +144,22 @@ class AppContainer(context: Context) {
     val cameraViewModelFactory = viewModelFactory { CameraViewModel(it) }
     val settingsViewModelFactory = viewModelFactory { SettingsViewModel(it) }
 
+    // Runs off the calling thread: it is called during process start, on the main thread.
     fun cleanOrphanSessions() {
-        val sessionsRoot = sessionsRoot()
-        if (!sessionsRoot.exists()) return
+        scope.launch(Dispatchers.IO) {
+            val sessionsRoot = sessionsRoot()
+            if (!sessionsRoot.exists()) return@launch
 
-        val now = System.currentTimeMillis()
+            val now = System.currentTimeMillis()
 
-        sessionsRoot.listFiles()
-            ?.filter { it.isDirectory }
-            ?.forEach { dir ->
-                if (isOldSession(dir, now)) {
-                    dir.deleteRecursively()
+            sessionsRoot.listFiles()
+                ?.filter { it.isDirectory }
+                ?.forEach { dir ->
+                    if (isOldSession(dir, now)) {
+                        dir.deleteRecursively()
+                    }
                 }
-            }
+        }
     }
 
     fun sessionsRoot(): File = File(cacheDir, "sessions")

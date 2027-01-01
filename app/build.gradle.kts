@@ -44,10 +44,11 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// Added to versionCode for the APK of each ABI. The APK with all the ABIs keeps versionCode as it is.
 val abiCodes = mapOf(
-    "arm64-v8a" to 0,
-    "armeabi-v7a" to -1,
-    "x86_64" to -2,
+    "x86_64" to 1,
+    "armeabi-v7a" to 2,
+    "arm64-v8a" to 3,
 )
 
 android {
@@ -62,7 +63,7 @@ android {
         // https://ai.google.dev/edge/litert/android/index
         minSdk = 26
         targetSdk = 37
-        versionCode = 105 // increment by 3 because of ABI-specific APKs
+        versionCode = 110 // increment by 10: the last digit tells the ABI, see abiCodes
         versionName = "2.5.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

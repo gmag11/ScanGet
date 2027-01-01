@@ -1,35 +1,61 @@
-## Contributing
+# Contributing to ScanGet
 
-Thanks for your interest in contributing to FairScan.
+Thanks for your interest in ScanGet! It is a fork of
+[FairScan](https://github.com/pynicolas/FairScan) that adds a document library and more control over
+each page. It is maintained by one person in their free time, so answers may take a while.
 
-Before contributing, please take a moment to understand the scope of the project.
-FairScan is an app that focuses on simplicity. The goal is to provide a fast, reliable scanning experience without requiring manual adjustments.
+## ScanGet or FairScan?
 
-- The goal is not to re-implement all features found in similar apps
-- The goal is not to give users control over every aspect of the generated PDFs
+The two projects are independent and have different goals. FairScan is kept simple on purpose, while
+ScanGet adds features that do not fit there.
 
-Recommended reading: https://fairscan.org/blog/fairscan-purpose/
+- Problems and ideas about ScanGet belong here, even if you are not sure where they come from.
+  Please do not report them to FairScan.
+- If you can reproduce a problem in FairScan too, say so in the issue: the fix may belong there, and
+  ScanGet will get it with the next update from FairScan.
 
-### Issues
+## Issues
 
-You're very welcome to describe the problems you face when using FairScan.
+[Open an issue](https://github.com/gmag11/ScanGet/issues) and describe:
 
-When the automatic processing gives a bad result, please share the original image whenever possible. You can get it by tapping "Report a problem with last captured image" in the "About" screen. You can either attach the image to the GitHub issue or send it privately to contact@fairscan.org. Screenshots are usually not helpful to understand image-processing issues.
+- what you were doing, what you expected and what happened
+- the version of ScanGet (in the About screen), your phone and its Android version
 
-The most useful issues focus on the problem rather than on a proposed solution. Understanding the underlying problem is essential to finding the right solution. A detailed description of the problem and its context is therefore usually much more valuable than discussing a specific change to the app.
+For a new feature, explain the problem you want to solve and when you run into it, not only the
+solution you have in mind.
 
-- ❌ "Please add a button or an option to..."
-- ✅ "Here is the problem I face, the context in which it occurs, and why it is problematic..."
+**If a page is badly detected or processed**, the original photo helps much more than a screenshot.
+Use "Report a problem with last captured image" in the About screen to send it by email, or attach it
+to the issue. Issues are public: do not attach documents with personal data.
 
-### Pull Requests
+## Pull requests
 
-- Please avoid starting any significant work without discussing it first.
-- Small, focused PRs are much easier to review and integrate.
-- FairScan is primarily developed by its maintainer, and core parts of the app are implemented directly to ensure consistency with the overall vision. Large or architectural changes are unlikely to be accepted.
+- Open an issue before starting any significant work, so that we can agree on it first.
+- Keep each pull request small and about one thing, and send it to the `gmag11` branch.
+- Add or update tests when you change how something behaves.
+- Start every new Kotlin file with the license header in [LICENSE_HEADER](LICENSE_HEADER).
+- Write commit messages like `feat(library): add document search` (see
+  [Conventional Commits](https://www.conventionalcommits.org/)).
 
-### Project direction
+Before sending it, check that this passes, as it also runs on each pull request:
 
-FairScan is currently maintained by a single person, and product and technical decisions are centralized.
-This helps keep the project consistent and aligned with its original vision, and may evolve in the future.
+```bash
+./gradlew license
+```
 
-Thanks for your understanding.
+```bash
+./gradlew :app:testDebugUnitTest :imageprocessing:test :evaluation:classes
+```
+
+The behavior of the main features is described in [openspec/specs](openspec/specs).
+
+## Translations
+
+ScanGet has texts of its own that FairScan's translations do not include. To translate them, send a
+pull request with the changes to `app/src/main/res/values-<language>/strings.xml`. Texts without a
+translation are shown in English.
+
+## License
+
+By contributing, you agree that your contribution is licensed under the [GNU GPLv3](LICENSE), like the
+rest of the project.

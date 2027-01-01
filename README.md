@@ -117,6 +117,10 @@ Release APKs are signed with the key described in `../keys/key.properties`, or e
 `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` Gradle
 properties. Without either, they are left unsigned.
 
+## Contributing
+
+Problems, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Technical details
 
 - [Jetpack Compose](https://developer.android.com/compose) for the UI

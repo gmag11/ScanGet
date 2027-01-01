@@ -1,0 +1,23 @@
+name: Release builds
+
+on:
+  release:
+    types: [published]
+  # Builds the APKs without a release: they are left as an artifact of the run
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests
+    uses: ./.github/workflows/test.yml
+
+  android:
+    name: Build Android APKs
+    needs: test
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release-build-android.yml
+    secrets: inherit

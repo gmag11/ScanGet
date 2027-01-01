@@ -151,7 +151,8 @@ android {
             isEnable = !isBuildingBundle
             reset()
             include(*abiCodes.keys.toTypedArray())
-            isUniversalApk = false
+            // Also an APK with all the ABIs, for the releases: -PuniversalApk
+            isUniversalApk = project.hasProperty("universalApk")
         }
     }
 
@@ -180,6 +181,7 @@ androidComponents {
             val abi = output.filters
                 .find { it.filterType == FilterConfiguration.FilterType.ABI }
                 ?.identifier
+                ?: "universal"
             output.outputFileName = "ScanGet-${output.versionName.get()}-${abi}.apk"
         }
         // APK: compress native libs to reduce download size, at the cost of a larger installed size

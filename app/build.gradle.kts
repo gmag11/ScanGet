@@ -62,8 +62,8 @@ android {
         // https://ai.google.dev/edge/litert/android/index
         minSdk = 26
         targetSdk = 37
-        versionCode = 102 // increment by 3 because of ABI-specific APKs
-        versionName = "2.5.0"
+        versionCode = 105 // increment by 3 because of ABI-specific APKs
+        versionName = "2.5.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

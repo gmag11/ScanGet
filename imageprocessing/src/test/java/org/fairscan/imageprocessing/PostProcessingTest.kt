@@ -19,6 +19,9 @@ import org.junit.BeforeClass
 import org.junit.Test
 import org.opencv.core.Core
 import org.opencv.core.Mat
+import org.opencv.core.MatOfByte
+import org.opencv.core.Scalar
+import org.opencv.imgcodecs.Imgcodecs
 
 class PostProcessingTest {
 
@@ -28,21 +31,6 @@ class PostProcessingTest {
         fun loadOpenCv() {
             nu.pattern.OpenCV.loadLocally()
         }
-
-        // CRC32 of the output of the filters on TestPages.colorPage(), recorded from the code as
-        // it was before adjustments existed. A neutral render must still match them. They depend
-        // on OpenCV's floating-point code paths: if they change after an OpenCV upgrade, compare
-        // the images before updating the numbers.
-        // Color without white balance, and black and white of a page detected as not colored: the
-        // two steps added since then (white balance, colored fills) are left out.
-        private const val GOLDEN_COLOR_UNBALANCED = 22813363L
-        private const val GOLDEN_GRAYSCALE = 2778139882L
-        private const val GOLDEN_BLACK_AND_WHITE = 3035612855L
-        private const val GOLDEN_BLACK_AND_WHITE_UPSCALED = 2188896231L
-
-        // With those two steps
-        private const val GOLDEN_COLOR = 459168451L
-        private const val GOLDEN_BLACK_AND_WHITE_COLORED = 2112426706L
     }
 
     private val page = TestPages.colorPage()
@@ -53,6 +41,26 @@ class PostProcessingTest {
         maxPixels: Long = 0L,
         autoColorMode: ColorMode = ColorMode.GRAYSCALE,
     ) = enhanceCapturedImage(page, mode, autoColorMode, maxPixels, adjustments)
+
+    /**
+     * Compares with src/test/resources/filters/[name].png, made with the code as it was before
+     * adjustments existed (color and black_and_white_colored: with the white balance and the colored
+     * fills added since then). OpenCV takes other floating-point paths on other processors, which
+     * moves a few pixels: everything else must be the same.
+     */
+    private fun assertMatchesReference(actual: Mat, name: String) {
+        val bytes = checkNotNull(javaClass.getResourceAsStream("/filters/$name.png")).use { it.readBytes() }
+        val reference = Imgcodecs.imdecode(MatOfByte(*bytes), Imgcodecs.IMREAD_UNCHANGED)
+        assertThat(actual.size()).describedAs(name).isEqualTo(reference.size())
+        assertThat(actual.type()).describedAs(name).isEqualTo(reference.type())
+        val diff = Mat()
+        Core.absdiff(actual, reference, diff)
+        val values = diff.reshape(1)
+        val different = Mat()
+        Core.compare(values, Scalar(1.0), different, Core.CMP_GT)
+        val share = Core.countNonZero(different).toDouble() / values.total()
+        assertThat(share).describedAs("share of values of $name that changed").isLessThan(0.001)
+    }
 
     private fun checksum(mode: ColorMode, adjustments: Adjustments = Adjustments.NEUTRAL) =
         TestPages.checksum(render(mode, adjustments))
@@ -65,28 +73,27 @@ class PostProcessingTest {
 
     @Test
     fun neutral_color_matches_previous_output() {
-        assertThat(TestPages.checksum(enhanceColorImage(page, enableWhiteBalance = false)))
-            .isEqualTo(GOLDEN_COLOR_UNBALANCED)
-        assertThat(checksum(ColorMode.COLOR)).isEqualTo(GOLDEN_COLOR)
+        assertMatchesReference(enhanceColorImage(page, enableWhiteBalance = false), "color_unbalanced")
+        assertMatchesReference(render(ColorMode.COLOR), "color")
     }
 
     @Test
     fun colored_page_fills_are_detected_in_black_and_white() {
         val colored = render(ColorMode.BLACK_AND_WHITE, autoColorMode = ColorMode.COLOR)
-        assertThat(TestPages.checksum(colored)).isEqualTo(GOLDEN_BLACK_AND_WHITE_COLORED)
+        assertMatchesReference(colored, "black_and_white_colored")
         assertThat(blackPixels(colored)).isGreaterThan(blackPixels(render(ColorMode.BLACK_AND_WHITE)))
     }
 
     @Test
     fun neutral_grayscale_matches_previous_output() {
-        assertThat(checksum(ColorMode.GRAYSCALE)).isEqualTo(GOLDEN_GRAYSCALE)
+        assertMatchesReference(render(ColorMode.GRAYSCALE), "grayscale")
     }
 
     @Test
     fun neutral_black_and_white_matches_previous_output() {
-        assertThat(checksum(ColorMode.BLACK_AND_WHITE)).isEqualTo(GOLDEN_BLACK_AND_WHITE)
+        assertMatchesReference(render(ColorMode.BLACK_AND_WHITE), "black_and_white")
         val upscaled = render(ColorMode.BLACK_AND_WHITE, maxPixels = 400_000L)
-        assertThat(TestPages.checksum(upscaled)).isEqualTo(GOLDEN_BLACK_AND_WHITE_UPSCALED)
+        assertMatchesReference(upscaled, "black_and_white_upscaled")
     }
 
     @Test
@@ -99,18 +106,18 @@ class PostProcessingTest {
     @Test
     fun black_and_white_ignores_tone_controls() {
         val noisy = Adjustments(brightness = 50, contrast = 30, saturation = 40, shadowRemoval = 20)
-        assertThat(checksum(ColorMode.BLACK_AND_WHITE, noisy)).isEqualTo(GOLDEN_BLACK_AND_WHITE)
+        assertThat(checksum(ColorMode.BLACK_AND_WHITE, noisy)).isEqualTo(checksum(ColorMode.BLACK_AND_WHITE))
     }
 
     @Test
     fun grayscale_ignores_saturation_and_threshold() {
         assertThat(checksum(ColorMode.GRAYSCALE, Adjustments(saturation = 80, threshold = 50)))
-            .isEqualTo(GOLDEN_GRAYSCALE)
+            .isEqualTo(checksum(ColorMode.GRAYSCALE))
     }
 
     @Test
     fun color_ignores_threshold() {
-        assertThat(checksum(ColorMode.COLOR, Adjustments(threshold = 70))).isEqualTo(GOLDEN_COLOR)
+        assertThat(checksum(ColorMode.COLOR, Adjustments(threshold = 70))).isEqualTo(checksum(ColorMode.COLOR))
     }
 
     // --- Controls have an effect ---
@@ -134,8 +141,8 @@ class PostProcessingTest {
 
     @Test
     fun shadow_removal_changes_the_color_rendering() {
-        assertThat(checksum(ColorMode.COLOR, Adjustments(shadowRemoval = 60))).isNotEqualTo(GOLDEN_COLOR)
-        assertThat(checksum(ColorMode.COLOR, Adjustments(shadowRemoval = -60))).isNotEqualTo(GOLDEN_COLOR)
+        assertThat(checksum(ColorMode.COLOR, Adjustments(shadowRemoval = 60))).isNotEqualTo(checksum(ColorMode.COLOR))
+        assertThat(checksum(ColorMode.COLOR, Adjustments(shadowRemoval = -60))).isNotEqualTo(checksum(ColorMode.COLOR))
     }
 
     @Test

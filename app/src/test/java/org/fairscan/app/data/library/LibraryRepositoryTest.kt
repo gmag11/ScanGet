@@ -15,7 +15,6 @@
 package org.fairscan.app.data.library
 
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -76,6 +75,7 @@ class LibraryRepositoryTest {
     // The "processed image" encodes what it was made from, to check the same rendering comes back
     private var processCalls = 0
     private var processGate: java.util.concurrent.CountDownLatch? = null
+    private var gatedMode: ColorMode? = null // the only rendering that processGate holds; null: all of them
     private var rotationMarksImages = false // a rotated image gets an extra byte, to see how often it is rotated
 
     private val transformations = object : ImageTransformations {
@@ -90,7 +90,7 @@ class LibraryRepositoryTest {
             source: Jpeg, metadata: PageMetadata, colorMode: ColorMode, adjustments: Adjustments,
         ): Jpeg {
             processCalls++
-            processGate?.await() // a test can keep the rendering waiting
+            if (gatedMode == null || gatedMode == colorMode) processGate?.await() // a test can keep the rendering waiting
             return Jpeg(byteArrayOf(source.bytes[0], colorMode.ordinal.toByte(),
                 adjustments.brightness.toByte(), (metadata.normalizedQuad.topLeft.x * 100).toInt().toByte()))
         }
@@ -1030,29 +1030,49 @@ class LibraryRepositoryTest {
     @Test
     fun `a page edited while it was rendered in the background does not keep the old rendering`() = runTest {
         val s = session("work")
-        s.addPage(1)
-        s.library.flush()
-        val id = store.list().single().info.id
-        val page = s.images.pages().single()
-        s.library.startNewDocument()
-        store.deleteProcessed(id, page.id)
-        val gate = java.util.concurrent.CountDownLatch(1)
-        processGate = gate
-        s.library.open(id)
+        val (id, pageId) = s.openWithoutProcessedImage(holdRendering = true)
 
         // The user changes the filter while the old rendering is still being made
-        val edit = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
-            s.images.setRendering(page.id, GRAYSCALE, Adjustments.NEUTRAL)
-        }
-        gate.countDown()
-        edit.join()
+        s.images.setRendering(pageId, GRAYSCALE, Adjustments.NEUTRAL)
+        processGate!!.countDown()
         s.library.awaitBackgroundWork()
 
-        // Whatever was kept is for the rendering the page has now
+        // The old rendering, finished after the edit, is not kept
         val current = s.images.pages().single().key().renderKey()
-        store.processedPages(id)[page.id]?.let { assertThat(it.renderKey).isEqualTo(current) }
+        store.processedPages(id)[pageId]?.let { assertThat(it.renderKey).isEqualTo(current) }
         s.library.flush()
-        assertThat(store.processedPages(id).getValue(page.id).renderKey).isEqualTo(current)
+        assertThat(store.processedPages(id).getValue(pageId).renderKey).isEqualTo(current)
+    }
+
+    @Test
+    fun `a page edited just after it was rendered in the background gets its new rendering when saved`() = runTest {
+        val s = session("work")
+        val (id, pageId) = s.openWithoutProcessedImage(holdRendering = false)
+        s.library.awaitBackgroundWork()
+        val old = store.processedPages(id).getValue(pageId).renderKey
+
+        s.images.setRendering(pageId, GRAYSCALE, Adjustments.NEUTRAL)
+        s.library.flush()
+
+        val current = s.images.pages().single().key().renderKey()
+        assertThat(current).isNotEqualTo(old)
+        assertThat(store.processedPages(id).getValue(pageId).renderKey).isEqualTo(current)
+    }
+
+    /** Opens a document of one page whose color rendering has to be made again in the background. */
+    private suspend fun Session.openWithoutProcessedImage(holdRendering: Boolean): Pair<String, String> {
+        addPage(1)
+        library.flush()
+        val id = store.list().single().info.id
+        val pageId = images.pages().single().id
+        library.startNewDocument()
+        store.deleteProcessed(id, pageId)
+        if (holdRendering) {
+            gatedMode = COLOR
+            processGate = java.util.concurrent.CountDownLatch(1)
+        }
+        library.open(id)
+        return id to pageId
     }
 
     // --- Copying pages to another document ---

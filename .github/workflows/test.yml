@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   test:
-    name: License headers and unit tests
+    name: unit tests
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout

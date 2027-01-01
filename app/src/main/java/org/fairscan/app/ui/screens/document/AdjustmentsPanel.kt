@@ -21,12 +21,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,6 +53,7 @@ import kotlin.math.roundToInt
 data class AdjustmentActions(
     val onStart: () -> Unit = {},
     val onChange: (AdjustmentControl, Int) -> Unit = { _, _ -> },
+    val onStraightenLinesChange: (Boolean) -> Unit = {},
     val onReset: () -> Unit = {},
     val onApplyToAll: () -> Unit = {},
     val onCancel: () -> Unit = {},
@@ -94,6 +98,7 @@ fun AdjustmentsPanel(
                     .heightIn(max = 280.dp)
                     .verticalScroll(rememberScrollState())
             ) {
+                StraightenLinesSwitch(state.adjustments.straightenLines, actions.onStraightenLinesChange)
                 AdjustmentControl.entries
                     .filter { it in state.colorMode.controls }
                     .forEach { control ->
@@ -125,6 +130,27 @@ fun AdjustmentsPanel(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun StraightenLinesSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .padding(vertical = 4.dp),
+    ) {
+        Column(Modifier.weight(1f).padding(end = 16.dp)) {
+            Text(stringResource(R.string.straighten_lines), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(R.string.straighten_lines_description),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

@@ -42,6 +42,8 @@ data class Adjustments(
     val detail: Int = 0,
     val shadowRemoval: Int = 0,
     val threshold: Int = 0,
+    /** Straightens curved text lines. It corrects the shape of the page, so it suits any filter. */
+    val straightenLines: Boolean = false,
 ) {
     init {
         require(brightness in SIGNED_RANGE) { "brightness out of range: $brightness" }
@@ -85,9 +87,13 @@ data class Adjustments(
             .filter { it !in mode.controls }
             .fold(this) { acc, control -> acc.with(control, 0) }
 
+    /** What remains when the page switches to another filter: only what does not depend on it. */
+    fun forNewFilter(): Adjustments = Adjustments(straightenLines = straightenLines)
+
     /** Stable text form, used to derive [hash]. Do not change it: it appears in file names. */
     fun canonical(): String =
-        "b$brightness,c$contrast,s$saturation,d$detail,r$shadowRemoval,t$threshold"
+        "b$brightness,c$contrast,s$saturation,d$detail,r$shadowRemoval,t$threshold" +
+            if (straightenLines) ",l1" else ""
 
     /** 8 lowercase hex digits (CRC32 of [canonical]). Safe to use in file names. */
     fun hash(): String = "%08x".format(CRC32().apply { update(canonical().toByteArray()) }.value)
@@ -103,6 +109,7 @@ data class Adjustments(
             detail: Int = 0,
             shadowRemoval: Int = 0,
             threshold: Int = 0,
+            straightenLines: Boolean = false,
         ) = Adjustments(
             brightness.coerceIn(SIGNED_RANGE),
             contrast.coerceIn(SIGNED_RANGE),
@@ -110,6 +117,7 @@ data class Adjustments(
             detail.coerceIn(DETAIL_RANGE),
             shadowRemoval.coerceIn(SIGNED_RANGE),
             threshold.coerceIn(SIGNED_RANGE),
+            straightenLines,
         )
     }
 }

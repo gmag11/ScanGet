@@ -131,17 +131,18 @@ data class AdjustmentsV1(
     val detail: Int = 0,
     val shadowRemoval: Int = 0,
     val threshold: Int = 0,
+    val straightenLines: Boolean = false,
 )
 
 /** Neutral adjustments are stored as null, so that untouched pages keep the same JSON as before. */
 fun Adjustments.toSerializable(): AdjustmentsV1? =
     if (isNeutral) null
-    else AdjustmentsV1(brightness, contrast, saturation, detail, shadowRemoval, threshold)
+    else AdjustmentsV1(brightness, contrast, saturation, detail, shadowRemoval, threshold, straightenLines)
 
 /** Values come from a file on disk, so they are clamped instead of rejected. */
 fun AdjustmentsV1?.toAdjustments(): Adjustments =
     if (this == null) Adjustments.NEUTRAL
-    else Adjustments.coerced(brightness, contrast, saturation, detail, shadowRemoval, threshold)
+    else Adjustments.coerced(brightness, contrast, saturation, detail, shadowRemoval, threshold, straightenLines)
 
 @Serializable
 data class NormalizedQuad(

@@ -51,6 +51,7 @@ class SettingsRepository(
     private val EXPORT_FORMAT = stringPreferencesKey("export_format")
     private val EXPORT_QUALITY = stringPreferencesKey("export_quality")
     private val TORCH_ALWAYS_ON = booleanPreferencesKey("torch_always_on")
+    private val STRAIGHTEN_LINES = booleanPreferencesKey("straighten_lines")
     private val OCR_ON_SAVE = booleanPreferencesKey("ocr_on_save")
     private val LIBRARY_LOCATION_KIND = stringPreferencesKey("library_location_kind")
     private val LIBRARY_LOCATION = stringPreferencesKey("library_location")
@@ -62,6 +63,10 @@ class SettingsRepository(
 
     val torchAlwaysOn: Flow<Boolean> =
         dataStore.data.map { prefs -> prefs[TORCH_ALWAYS_ON] ?: false }
+
+    /** Whether the curved text lines of new pages are straightened. Each page can change it later. */
+    val straightenLines: Flow<Boolean> =
+        dataStore.data.map { prefs -> prefs[STRAIGHTEN_LINES] ?: false }
 
     /** Whether the text of a page is recognized in the background when it is saved. */
     val ocrOnSave: Flow<Boolean> =
@@ -119,6 +124,12 @@ class SettingsRepository(
     suspend fun setOcrOnSave(enabled: Boolean) {
         dataStore.edit { prefs ->
             prefs[OCR_ON_SAVE] = enabled
+        }
+    }
+
+    suspend fun setStraightenLines(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[STRAIGHTEN_LINES] = enabled
         }
     }
 

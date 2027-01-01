@@ -104,4 +104,22 @@ class AdjustmentsTest {
         assertThat(a.withoutTone()).isEqualTo(Adjustments(detail = 40, shadowRemoval = 50, threshold = 60))
         assertThat(a.withoutTone().hasTone).isFalse()
     }
+
+    @Test
+    fun straightening_lines_suits_every_filter_and_survives_a_change_of_filter() {
+        val a = Adjustments(brightness = 10, threshold = 20, straightenLines = true)
+        assertThat(a.isNeutral).isFalse()
+        for (mode in ColorMode.entries) {
+            assertThat(a.forMode(mode).straightenLines).describedAs(mode.name).isTrue()
+        }
+        assertThat(a.withoutTone().straightenLines).isTrue()
+        assertThat(a.forNewFilter()).isEqualTo(Adjustments(straightenLines = true))
+        assertThat(Adjustments(brightness = 10).forNewFilter().isNeutral).isTrue()
+    }
+
+    @Test
+    fun straightening_lines_changes_the_hash() {
+        assertThat(Adjustments(straightenLines = true).canonical()).isEqualTo("b0,c0,s0,d0,r0,t0,l1")
+        assertThat(Adjustments(straightenLines = true).hash()).isNotEqualTo(Adjustments().hash())
+    }
 }

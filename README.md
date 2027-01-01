@@ -43,6 +43,8 @@ ScanGet is for those who also want to keep their documents and have more control
   and Black & white.
 - **Adjustments for each page**: brightness, contrast, saturation, detail, shadow removal and
   threshold, depending on the filter, with a live preview.
+- **Straight lines**: straighten the curved text lines of open books and curled paper, page by page or
+  by default.
 - **Page management**: see all the pages in a grid, reorder them, and delete, copy or move them to
   another document. Swipe between pages in the editor.
 - **Export of selected pages**, together or each one in its own file.

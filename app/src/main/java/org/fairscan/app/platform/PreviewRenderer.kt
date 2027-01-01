@@ -16,6 +16,8 @@ package org.fairscan.app.platform
 
 import android.graphics.Bitmap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.fairscan.app.domain.Jpeg
 import org.fairscan.app.domain.PageMetadata
@@ -32,8 +34,8 @@ import org.opencv.imgproc.Imgproc
 
 /**
  * Renders previews of one page for the adjustments panel. The source photo is decoded and warped
- * once, to a reduced size, and every filter is then applied to that copy, which makes a render
- * fast enough to follow a slider. It follows the same steps as the final render (see
+ * once, to a reduced size (twice when the user straightens the lines), and every filter is then
+ * applied to that copy, which makes a render fast enough to follow a slider. It follows the same steps as the final render (see
  * [processedImage]): crop with the page's quad, filter, rotate. Brightness, contrast and
  * saturation are not applied here: the screen applies them on top of the preview.
  *
@@ -46,18 +48,22 @@ class PreviewRenderer(
 ) : AutoCloseable {
 
     private val lock = Any()
-    private var warped: Mat? = null
+    // Held while a reduced copy is made, which can take seconds. It is not [lock], so that closing
+    // the panel never waits for it.
+    private val warping = Mutex()
+    // The reduced copies, by whether their lines are straightened.
+    private val warped = HashMap<Boolean, Mat>()
     private var closed = false
     private var running = 0
 
     suspend fun render(colorMode: ColorMode, adjustments: Adjustments): Bitmap? =
         withContext(Dispatchers.Default) {
-            val base = synchronized(lock) {
+            synchronized(lock) {
                 if (closed) return@withContext null
                 running++
-                warped ?: warpSource().also { warped = it }
             }
             try {
+                val base = reducedCopy(adjustments.straightenLines)
                 val filtered = enhanceCapturedImage(base, colorMode, metadata.autoColorMode, PREVIEW_MAX_PIXELS, adjustments)
                 val rotated = rotate(filtered, manualRotation.degrees)
                 try {
@@ -82,21 +88,26 @@ class PreviewRenderer(
         }
     }
 
+    private suspend fun reducedCopy(straightenLines: Boolean): Mat = warping.withLock {
+        synchronized(lock) { warped[straightenLines] }
+            ?: warpSource(straightenLines).also { synchronized(lock) { warped[straightenLines] = it } }
+    }
+
     // The perspective-corrected page with no filter, at preview size, rotated by the base rotation.
-    private fun warpSource(): Mat {
+    private fun warpSource(straightenLines: Boolean): Mat {
         val sourceMat = source.toMat()
         try {
             val quad = metadata.normalizedQuad.scaledTo(1, 1, sourceMat.width(), sourceMat.height())
             return extractDocument(sourceMat, quad, metadata.baseRotation.degrees,
-                PREVIEW_MAX_PIXELS, { it.clone() }, metadata.opticalMeasures)
+                PREVIEW_MAX_PIXELS, { it.clone() }, metadata.opticalMeasures, straightenLines)
         } finally {
             sourceMat.release()
         }
     }
 
     private fun release() {
-        warped?.release()
-        warped = null
+        warped.values.forEach { it.release() }
+        warped.clear()
     }
 
     private fun toBitmap(image: Mat): Bitmap {

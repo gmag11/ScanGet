@@ -400,6 +400,22 @@ class ImageRepositoryTest {
     }
 
     @Test
+    fun `a page can be added with its adjustments, already rendered`() = runTest {
+        val adjustments = Adjustments(straightenLines = true)
+        val repo = repo(process = { _, _, _, _ -> error("already rendered") })
+
+        repo.add(jpeg(10), jpeg(20), metadata1, COLOR, adjustments)
+
+        val page = repo.pages().single()
+        assertThat(page.adjustments).isEqualTo(adjustments)
+        assertThat(repo.image(page.key())?.bytes).isEqualTo(byteArrayOf(10))
+        // Also in a new repository, which reads the page from the disk.
+        val reloaded = repo(process = { _, _, _, _ -> error("already rendered") })
+        assertThat(reloaded.pages().single().adjustments).isEqualTo(adjustments)
+        assertThat(reloaded.image(reloaded.pages().single().key())?.bytes).isEqualTo(byteArrayOf(10))
+    }
+
+    @Test
     fun `setRendering stores adjustments, renders with them and uses a hashed file`() = runTest {
         val adjustments = Adjustments(brightness = 30, contrast = -10)
         var received: Adjustments? = null

@@ -136,4 +136,14 @@ class DocumentMetadataTest {
         assertThat(id).matches("20261012-203305-[0-9a-f]{4}")
         assertThat(newDocumentId(now, Random(2))).isNotEqualTo(id)
     }
+
+    @Test
+    fun straightening_lines_is_stored_and_is_off_in_older_documents() {
+        val stored = json.encodeToString(Adjustments(straightenLines = true).toSerializable())
+        assertThat(json.decodeFromString<AdjustmentsV1>(stored).toAdjustments())
+            .isEqualTo(Adjustments(straightenLines = true))
+
+        val older = json.decodeFromString<AdjustmentsV1>("""{"brightness":10}""")
+        assertThat(older.toAdjustments()).isEqualTo(Adjustments(brightness = 10))
+    }
 }

@@ -219,10 +219,17 @@ class ImageRepository(
         }
     }
 
-    suspend fun add(processed: EncodedImage, source: Jpeg, metadata: PageMetadata, colorMode: ColorMode) =
+    /** Adds a page. [processed] must be its rendering with [colorMode] and [adjustments]. */
+    suspend fun add(
+        processed: EncodedImage,
+        source: Jpeg,
+        metadata: PageMetadata,
+        colorMode: ColorMode,
+        adjustments: Adjustments = Adjustments.NEUTRAL,
+    ) =
         mutex.withLock {
             val id = "${System.currentTimeMillis()}"
-            val key = PageViewKey(id, Rotation.R0, colorMode, 0)
+            val key = PageViewKey(id, Rotation.R0, colorMode, 0, adjustments)
             processedImageFile(key).writeBytes(processed.bytes)
             sourceFile(id).writeBytes(source.bytes)
             pages.addOrReplace(
@@ -238,6 +245,7 @@ class ImageRepository(
                     subjectDistance = metadata.opticalMeasures?.subjectDistance,
                     sourceWidth = metadata.sourceSize?.width?.toInt(),
                     sourceHeight = metadata.sourceSize?.height?.toInt(),
+                    adjustments = adjustments.toSerializable(),
                 )
             )
             saveMetadata()
@@ -248,8 +256,8 @@ class ImageRepository(
     /**
      * Renders the page with the given filter and adjustments, and stores both. Controls the filter
      * does not expose are neutralized, so that equal renderings share one file. Callers that switch
-     * filter on their own pass [Adjustments.NEUTRAL], since adjustments only make sense for the
-     * filter they were made on.
+     * filter on their own pass [Adjustments.forNewFilter], since most adjustments only make sense
+     * for the filter they were made on.
      */
     suspend fun setRendering(id: String, colorMode: ColorMode, adjustments: Adjustments) {
         val effective = adjustments.forMode(colorMode)

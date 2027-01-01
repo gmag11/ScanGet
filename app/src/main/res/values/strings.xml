@@ -17,6 +17,8 @@
     <string name="adjustment_shadow_removal" tools:ignore="MissingTranslation">Shadow removal</string>
     <!-- Black and white filter: the lower the threshold, the more of the page stays white -->
     <string name="adjustment_threshold" tools:ignore="MissingTranslation">Threshold</string>
+    <string name="straighten_lines" tools:ignore="MissingTranslation">Straighten lines</string>
+    <string name="straighten_lines_description" tools:ignore="MissingTranslation">For open books and curled paper</string>
     <!-- Button in the Document screen -->
     <string name="add_page">Add page</string>
     <!-- Header in the About screen -->
@@ -193,6 +195,8 @@
     <string name="settings_section_ocr">Text recognition</string>
     <!-- Settings screen: section title -->
     <string name="settings_section_scan">Scan</string>
+    <string name="settings_straighten_lines" tools:ignore="MissingTranslation">Straighten lines by default</string>
+    <string name="settings_straighten_lines_summary" tools:ignore="MissingTranslation">In new pages, for open books and curled paper. Scanning takes a little longer</string>
     <string name="settings_torch_always_on">Torch always on</string>
     <!-- Settings screen: section title -->
     <string name="settings_section_export">Export</string>

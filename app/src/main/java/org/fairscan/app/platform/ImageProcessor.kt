@@ -43,6 +43,7 @@ import org.fairscan.imageprocessing.extractDocument
 import org.fairscan.imageprocessing.resizeForMaxPixels
 import org.fairscan.imageprocessing.rotate
 import org.fairscan.imageprocessing.scaledTo
+import org.fairscan.imageprocessing.straightenLines
 import org.opencv.android.Utils
 import org.opencv.core.CvException
 import org.opencv.core.Mat
@@ -159,6 +160,7 @@ fun extractDocumentFromBitmap(
     viewModelScope: CoroutineScope,
     defaultColorMode: DefaultColorMode = DefaultColorMode.AUTO,
     opticalMeasures: OpticalMeasures?,
+    adjustments: Adjustments = Adjustments.NEUTRAL,
 ): CapturedPage {
     val exportQuality = ExportQuality.BALANCED
     var colorMode = ColorMode.COLOR
@@ -177,15 +179,17 @@ fun extractDocumentFromBitmap(
     if (mask == null || quadInMask == null) {
         // No document detected
         val resized = resizeForMaxPixels(bgr, exportQuality.maxPixels(ColorMode.COLOR).toDouble())
-        page = rotate(resized, rotationDegrees)
+        val straightened = if (adjustments.straightenLines) straightenLines(resized) else resized
+        page = rotate(straightened, rotationDegrees)
         resized.release()
+        straightened.release()
     } else {
         val quad = quadInMask.scaledTo(mask.width, mask.height, source.width, source.height)
         normalizedQuad = quad.scaledTo(source.width, source.height, 1, 1)
         autoColorMode = autoColorMode(bgr, mask, quad)
         colorMode = defaultColorMode.colorMode ?: autoColorMode
         page = extractDocument(bgr, quad, rotationDegrees, colorMode, autoColorMode,
-            exportQuality.maxPixels(colorMode), opticalMeasures)
+            exportQuality.maxPixels(colorMode), opticalMeasures, adjustments)
     }
 
     val encodedImage = encodeImage(page, colorMode, exportQuality)
@@ -200,7 +204,7 @@ fun extractDocumentFromBitmap(
     val sourceJpegDeferred = viewModelScope.async(Dispatchers.IO) {
         compressSource(source)
     }
-    return CapturedPage(encodedImage, sourceJpegDeferred, metadata, colorMode)
+    return CapturedPage(encodedImage, sourceJpegDeferred, metadata, colorMode, adjustments)
 }
 
 private fun encodeImage(image: Mat, colorMode: ColorMode, quality: ExportQuality): EncodedImage {

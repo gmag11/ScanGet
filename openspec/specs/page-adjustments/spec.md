@@ -27,6 +27,37 @@ only the controls that apply to the page's current filter, as listed in the scen
 - **WHEN** the current filter is Black and white
 - **THEN** the panel shows only the threshold control
 
+### Requirement: Straighten curved lines
+The adjustments panel SHALL offer, for every filter, a switch that straightens the text lines of a
+page that was not flat in the photo. It SHALL be off by default. A page where no curved text lines
+are found SHALL stay as it is.
+
+#### Scenario: Open book
+- **WHEN** the user turns the switch on for a photo of an open book
+- **THEN** the preview shows the text lines straight, and the page, its thumbnail and its exports
+  use the straightened page once the user confirms
+
+#### Scenario: Photo taken sideways
+- **WHEN** the text runs along the vertical axis of the photo
+- **THEN** its lines are straightened as in an upright photo
+
+#### Scenario: Nothing to straighten
+- **WHEN** the page is flat or has no text
+- **THEN** turning the switch on does not change the page
+
+### Requirement: Straighten new pages by default
+Settings SHALL offer an option, off by default, to straighten the lines of every new page, whether
+it is captured or imported. It SHALL NOT change pages that already exist, and each new page SHALL
+still be able to turn the straightening off in its adjustments.
+
+#### Scenario: Option enabled
+- **WHEN** the option is on and the user scans or imports a page with curved text lines
+- **THEN** the page is added with its lines straight and its switch on
+
+#### Scenario: Turning it off for one page
+- **WHEN** the option is on and the user turns the switch of a page off and confirms
+- **THEN** that page shows its lines as they are in the photo and the option stays on
+
 ### Requirement: Neutral adjustments by default
 Every control SHALL start at a neutral value that reproduces the filter's unadjusted output.
 Pages with no stored adjustments, including pages created before this change, SHALL behave as if
@@ -52,11 +83,15 @@ the page turns black in Black and white.
 
 ### Requirement: Switching filter resets adjustments
 When the user selects a different filter for a page, that page's adjustments SHALL reset to
-neutral.
+neutral, except the straightening of lines, which does not depend on the filter and SHALL be kept.
 
 #### Scenario: New filter starts neutral
 - **WHEN** a Color page has brightness raised and the user switches it to Grayscale
 - **THEN** the page is rendered with Grayscale and all adjustments neutral
+
+#### Scenario: Straightened page
+- **WHEN** a page has its lines straightened and the user switches its filter
+- **THEN** the page is rendered with the new filter and its lines are still straight
 
 ### Requirement: Live preview
 While the user moves a control, the page view SHALL update to show its effect without waiting for

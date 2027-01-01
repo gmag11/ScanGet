@@ -32,6 +32,7 @@ import org.fairscan.app.domain.ExportQuality
 data class SettingsUiState(
     val defaultColorMode: DefaultColorMode = DefaultColorMode.AUTO,
     val torchAlwaysOn: Boolean = false,
+    val straightenLines: Boolean = false,
     val ocrOnSave: Boolean = true,
     val export: ExportSettingsUiState = ExportSettingsUiState(),
     val installedOcrLanguages: Set<String> = emptySet(),
@@ -86,6 +87,7 @@ class SettingsViewModel(container: AppContainer) : ViewModel() {
         ocrLanguageRepo.enabledLanguages,
         _ocrDownload,
         repo.ocrOnSave,
+        repo.straightenLines,
     ) { values ->
         val colorMode = values[0] as DefaultColorMode
         val torchAlwaysOn = values[1] as Boolean
@@ -96,9 +98,11 @@ class SettingsViewModel(container: AppContainer) : ViewModel() {
         val enabled = values[4] as Set<String>
         val download = values[5] as OcrDownloadUiState?
         val ocrOnSave = values[6] as Boolean
+        val straightenLines = values[7] as Boolean
         SettingsUiState(
             defaultColorMode = colorMode,
             torchAlwaysOn = torchAlwaysOn,
+            straightenLines = straightenLines,
             ocrOnSave = ocrOnSave,
             export = exportSettings,
             installedOcrLanguages = installed,
@@ -131,6 +135,12 @@ class SettingsViewModel(container: AppContainer) : ViewModel() {
     fun setOcrOnSave(enabled: Boolean) {
         viewModelScope.launch {
             repo.setOcrOnSave(enabled)
+        }
+    }
+
+    fun setStraightenLines(enabled: Boolean) {
+        viewModelScope.launch {
+            repo.setStraightenLines(enabled)
         }
     }
 

@@ -84,6 +84,14 @@ class AdjustmentSession<P : Any>(
         if (control.needsReprocessing) requestRender(debounceMillis)
     }
 
+    /** Straightens the curved text lines of the page, or leaves them as they are in the photo. */
+    fun setStraightenLines(enabled: Boolean) {
+        if (closed) return
+        update { it.copy(straightenLines = enabled) }
+        // A switch has no intermediate values to wait for.
+        requestRender(delayMillis = 0)
+    }
+
     /** Brings every control of the filter back to neutral. */
     fun reset() {
         if (closed) return

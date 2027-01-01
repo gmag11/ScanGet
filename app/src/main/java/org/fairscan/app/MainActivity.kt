@@ -367,6 +367,7 @@ class MainActivity : ComponentActivity() {
                             adjustmentActions = AdjustmentActions(
                                 onStart = viewModel::startAdjusting,
                                 onChange = viewModel::setAdjustment,
+                                onStraightenLinesChange = viewModel::setStraightenLines,
                                 onReset = viewModel::resetAdjustments,
                                 onApplyToAll = viewModel::applyAdjustmentsToAll,
                                 onCancel = viewModel::cancelAdjusting,
@@ -535,6 +536,7 @@ class MainActivity : ComponentActivity() {
         SettingsScreen(
             settingsUiState,
             onDefaultColorModeChanged = { mode -> settingsViewModel.setDefaultColorMode(mode) },
+            onStraightenLinesChanged = settingsViewModel::setStraightenLines,
             onTorchAlwaysOnChanged = settingsViewModel::setTorchAlwaysOn,
             onOcrOnSaveChanged = settingsViewModel::setOcrOnSave,
             onChooseDirectoryClick = {

@@ -21,6 +21,8 @@
     <string name="adjustment_detail">Detalle</string>
     <string name="adjustment_shadow_removal">Eliminar sombras</string>
     <string name="adjustment_threshold">Umbral</string>
+    <string name="straighten_lines">Enderezar líneas</string>
+    <string name="straighten_lines_description">Para libros abiertos y papel curvado</string>
     <string name="color_mode">Filtro</string>
     <string name="color_mode_auto">Automático</string>
     <string name="color_mode_black_and_white">Blanco y negro</string>
@@ -90,6 +92,8 @@
     <string name="settings_ocr_suggested">Sugerido</string>
     <string name="settings_section_ocr">Reconocimiento de texto</string>
     <string name="settings_section_scan">Escaneo</string>
+    <string name="settings_straighten_lines">Enderezar líneas por defecto</string>
+    <string name="settings_straighten_lines_summary">En las páginas nuevas, para libros abiertos y papel curvado. El escaneo tarda un poco más</string>
     <string name="settings_torch_always_on">Linterna siempre encendida</string>
     <string name="settings_section_export">Exportación</string>
     <string name="share">Compartir</string>

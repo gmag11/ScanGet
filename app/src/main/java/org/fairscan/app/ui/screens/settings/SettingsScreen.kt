@@ -80,6 +80,7 @@ data class LibraryFolderSetting(
 fun SettingsScreen(
     uiState: SettingsUiState,
     onDefaultColorModeChanged: (DefaultColorMode) -> Unit,
+    onStraightenLinesChanged: (Boolean) -> Unit,
     onTorchAlwaysOnChanged: (Boolean) -> Unit,
     onOcrOnSaveChanged: (Boolean) -> Unit,
     onChooseDirectoryClick: () -> Unit,
@@ -102,6 +103,7 @@ fun SettingsScreen(
         SettingsContent(
             uiState,
             onDefaultColorModeChanged,
+            onStraightenLinesChanged,
             onTorchAlwaysOnChanged,
             onOcrOnSaveChanged,
             onChooseDirectoryClick,
@@ -120,6 +122,7 @@ fun SettingsScreen(
 private fun SettingsContent(
     uiState: SettingsUiState,
     onDefaultColorModeChanged: (DefaultColorMode) -> Unit,
+    onStraightenLinesChanged: (Boolean) -> Unit,
     onTorchAlwaysOnChanged: (Boolean) -> Unit,
     onOcrOnSaveChanged: (Boolean) -> Unit,
     onChooseDirectoryClick: () -> Unit,
@@ -163,6 +166,22 @@ private fun SettingsContent(
             onValueChanged = onDefaultColorModeChanged,
             label = { t -> context.getString(t.labelResource) },
             selectedValue = uiState.defaultColorMode,
+        )
+
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.settings_straighten_lines)) },
+            supportingContent = { Text(stringResource(R.string.settings_straighten_lines_summary)) },
+            trailingContent = {
+                Switch(
+                    checked = uiState.straightenLines,
+                    onCheckedChange = onStraightenLinesChanged,
+                )
+            },
+            modifier = Modifier.toggleable(
+                value = uiState.straightenLines,
+                role = Role.Switch,
+                onValueChange = onStraightenLinesChanged,
+            ),
         )
 
         ListItem(
@@ -464,6 +483,7 @@ fun SettingsScreenPreview(uiState: SettingsUiState, library: LibraryFolderSettin
         SettingsScreen(
             uiState,
             onDefaultColorModeChanged = {},
+            onStraightenLinesChanged = {},
             onTorchAlwaysOnChanged = {},
             onOcrOnSaveChanged = {},
             onChooseDirectoryClick = {},

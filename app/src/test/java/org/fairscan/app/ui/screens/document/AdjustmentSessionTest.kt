@@ -321,4 +321,35 @@ class AdjustmentSessionTest {
         assertThat(session.state.value.preview).isEqualTo("first")
         assertThat(session.state.value.isRendering).isFalse()
     }
+
+    @Test
+    fun straightening_lines_renders_at_once_and_is_undone_by_reset_and_cancel() = runTest {
+        val initial = Adjustments(detail = 10)
+        val (session, renders) = session(initial = initial)
+        session.start()
+        runCurrent()
+
+        session.setStraightenLines(true)
+        runCurrent()
+        assertThat(renders.lastAdjustments).isEqualTo(Adjustments(detail = 10, straightenLines = true))
+        assertThat(session.state.value.hasChanges).isTrue()
+
+        session.reset()
+        settle()
+        assertThat(renders.lastAdjustments).isEqualTo(Adjustments.NEUTRAL)
+
+        session.setStraightenLines(true)
+        assertThat(session.cancel()).isEqualTo(initial)
+    }
+
+    @Test
+    fun straightening_lines_is_kept_on_confirm_with_any_filter() = runTest {
+        for (mode in ColorMode.entries) {
+            val (session, _) = session(mode = mode)
+            session.start()
+            session.setStraightenLines(true)
+            settle()
+            assertThat(session.confirm()).describedAs(mode.name).isEqualTo(Adjustments(straightenLines = true))
+        }
+    }
 }

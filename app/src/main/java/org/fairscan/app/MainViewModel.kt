@@ -239,7 +239,7 @@ class MainViewModel(
             if (currentPage.colorMode != colorMode) {
                 _loadingPageIds.update { it + currentPage.id }
                 val pages = withContext(Dispatchers.IO) {
-                    imageRepository.setRendering(currentPage.id, colorMode, Adjustments.NEUTRAL)
+                    imageRepository.setRendering(currentPage.id, colorMode, currentPage.adjustments.forNewFilter())
                     imageRepository.pages()
                 }
                 _pages.value = pages
@@ -289,6 +289,10 @@ class MainViewModel(
 
     fun setAdjustment(control: AdjustmentControl, value: Int) {
         adjustmentSession?.set(control, value)
+    }
+
+    fun setStraightenLines(enabled: Boolean) {
+        adjustmentSession?.setStraightenLines(enabled)
     }
 
     fun resetAdjustments() {
@@ -583,6 +587,7 @@ class MainViewModel(
                     sourceJpeg,
                     capturedPage.metadata,
                     capturedPage.colorMode,
+                    capturedPage.adjustments,
                 )
                 imageRepository.pages()
             }

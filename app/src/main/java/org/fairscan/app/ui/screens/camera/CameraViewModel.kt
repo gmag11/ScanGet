@@ -34,6 +34,7 @@ import kotlinx.coroutines.withContext
 import org.fairscan.app.AppContainer
 import org.fairscan.app.domain.CapturedPage
 import org.fairscan.app.platform.extractDocumentFromBitmap
+import org.fairscan.imageprocessing.Adjustments
 import org.fairscan.imageprocessing.ImageSize
 import org.fairscan.imageprocessing.Mode
 import org.fairscan.imageprocessing.OpticalMeasures
@@ -171,8 +172,9 @@ class CameraViewModel(appContainer: AppContainer): ViewModel() {
         val originalSize = ImageSize(source.width, source.height)
         val quad = mask?.let { detectDocumentQuad(mask, originalSize, mode) }
         val defaultColorMode = settingsRepository.defaultColorMode.first()
+        val adjustments = Adjustments(straightenLines = settingsRepository.straightenLines.first())
         val result = extractDocumentFromBitmap(
-            source, quad, rotationDegrees, mask, viewModelScope, defaultColorMode, opticalMeasures)
+            source, quad, rotationDegrees, mask, viewModelScope, defaultColorMode, opticalMeasures, adjustments)
         return@withContext result
     }
 

@@ -94,6 +94,21 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun straightening_lines_is_off_by_default_and_persists() = runTest {
+        val file = java.io.File.createTempFile("settings", ".preferences_pb").apply { delete() }
+        val scope = TestScope(UnconfinedTestDispatcher())
+        val dataStore = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) { file }
+        val repo = SettingsRepository(ContextWrapper(null), dataStore, scope.backgroundScope)
+
+        assertThat(repo.straightenLines.first()).isFalse()
+        repo.setStraightenLines(true)
+        assertThat(repo.straightenLines.first()).isTrue()
+        repo.setStraightenLines(false)
+        assertThat(repo.straightenLines.first()).isFalse()
+        file.delete()
+    }
+
+    @Test
     fun ocr_on_save_is_on_by_default_and_persists() = runTest {
         val file = java.io.File.createTempFile("settings", ".preferences_pb").apply { delete() }
         val scope = TestScope(UnconfinedTestDispatcher())

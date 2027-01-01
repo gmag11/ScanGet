@@ -15,6 +15,7 @@
 package org.fairscan.app.domain
 
 import kotlinx.coroutines.Deferred
+import org.fairscan.imageprocessing.Adjustments
 import org.fairscan.imageprocessing.ColorMode
 
 data class CapturedPage(
@@ -22,4 +23,5 @@ data class CapturedPage(
     val sourceJpeg: Deferred<Jpeg>,
     val metadata: PageMetadata,
     val colorMode: ColorMode,
+    val adjustments: Adjustments = Adjustments.NEUTRAL,
 )
